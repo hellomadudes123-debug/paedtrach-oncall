@@ -2281,6 +2281,54 @@ const INITIAL_PROCEDURE_SIMS = [
   }
 ];
 
+const normalizeProcedureSimList = (list) => {
+  if (!Array.isArray(list) || list.length === 0) return INITIAL_PROCEDURE_SIMS;
+  const defaultById = {};
+  INITIAL_PROCEDURE_SIMS.forEach((s) => {
+    defaultById[s.id] = s;
+  });
+
+  return list.map((sim) => {
+    const defSim = defaultById[sim.id];
+    if (!defSim) return sim;
+
+    const defaultStepById = {};
+    (defSim.steps || []).forEach((st) => {
+      defaultStepById[st.id] = st;
+    });
+
+    const normalizedSteps = (sim.steps || []).map((st) => {
+      const defStep = defaultStepById[st.id];
+      if (!defStep) return st;
+      return {
+        ...defStep,
+        ...st,
+        interactionType: defStep.interactionType,
+        ageGroups: defStep.ageGroups,
+        requiredTool: defStep.requiredTool
+      };
+    });
+
+    // Ensure all age-stratified built-in steps exist for sim-cric
+    if (sim.id === 'sim-cric') {
+      const hasAllBuiltinIds = (defSim.steps || []).every((ds) =>
+        normalizedSteps.some((ns) => ns.id === ds.id)
+      );
+      if (!hasAllBuiltinIds) {
+        return defSim;
+      }
+    }
+
+    return {
+      ...defSim,
+      ...sim,
+      supportsAgeSwitch: defSim.supportsAgeSwitch,
+      tools: Array.isArray(sim.tools) && sim.tools.length >= defSim.tools.length ? sim.tools : defSim.tools,
+      steps: normalizedSteps
+    };
+  });
+};
+
 // ==========================================
 // HELPERS & PRECISION SVG TOOL RENDERERS
 // ==========================================
@@ -2507,8 +2555,8 @@ export default function App() {
 
   const [procedureSims, setProcedureSims] = useState(() => {
     try {
-      const saved = localStorage.getItem('pt_sims_v2');
-      return saved ? JSON.parse(saved) : INITIAL_PROCEDURE_SIMS;
+      const saved = localStorage.getItem('pt_sims_v3');
+      return saved ? normalizeProcedureSimList(JSON.parse(saved)) : INITIAL_PROCEDURE_SIMS;
     } catch {
       return INITIAL_PROCEDURE_SIMS;
     }
@@ -2578,7 +2626,7 @@ export default function App() {
       localStorage.setItem('pt_pathways_classic_v4', JSON.stringify(pathways));
       localStorage.setItem('pt_tube_hw_v2', JSON.stringify(tubeHardwareList));
       localStorage.setItem('pt_modules_rich_v3', JSON.stringify(learningModules));
-      localStorage.setItem('pt_sims_v2', JSON.stringify(procedureSims));
+      localStorage.setItem('pt_sims_v3', JSON.stringify(procedureSims));
       localStorage.setItem(
         'pt_course_fb_v1',
         JSON.stringify(filterWithinSixMonths(courseFeedbackLogs))
@@ -2647,6 +2695,7 @@ export default function App() {
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [moduleNightMode, setModuleNightMode] = useState(false);
   const [moduleLargeText, setModuleLargeText] = useState(false);
+  const [showModuleSectionsSidebar, setShowModuleSectionsSidebar] = useState(false);
   const [flippedFlashcards, setFlippedFlashcards] = useState({});
   const [miniCaseAnswers, setMiniCaseAnswers] = useState({});
   const [miniCaseRevealed, setMiniCaseRevealed] = useState({});
@@ -2731,6 +2780,7 @@ export default function App() {
   const simSyringeGroupRef = useRef(null);
   const simBubblesGroupRef = useRef(null);
   const simHoldCircleRef = useRef(null);
+  const simLivePaintWashRef = useRef(null);
 
   // ==========================================
   // FULL-SCREEN ADMIN CONTENT MANAGER STATE
@@ -3142,10 +3192,10 @@ export default function App() {
                 setTubeHardwareList(parsedHw.map(normalizeTubeHardwareItem));
               }
             }
-            if (data.procedureSimsJson) {
-              const parsedSims = JSON.parse(data.procedureSimsJson);
+            if (data.procedureSimsV3Json) {
+              const parsedSims = JSON.parse(data.procedureSimsV3Json);
               if (Array.isArray(parsedSims) && parsedSims.length > 0) {
-                setProcedureSims(parsedSims);
+                setProcedureSims(normalizeProcedureSimList(parsedSims));
               }
             }
             if (data.courseFeedbackJson) {
@@ -3210,7 +3260,7 @@ export default function App() {
         payload.tubeHardwareJson = JSON.stringify(overrides.tubeHardwareList);
       }
       if (overrides.procedureSims) {
-        payload.procedureSimsJson = JSON.stringify(overrides.procedureSims);
+        payload.procedureSimsV3Json = JSON.stringify(overrides.procedureSims);
       }
       if (overrides.courseFeedbackLogs) {
         payload.courseFeedbackJson = JSON.stringify(
@@ -3288,6 +3338,7 @@ export default function App() {
     if (simLiveProgressTextRef.current) simLiveProgressTextRef.current.textContent = '0%';
     if (simBubblesGroupRef.current) simBubblesGroupRef.current.setAttribute('opacity', '0');
     if (simHoldCircleRef.current) simHoldCircleRef.current.setAttribute('opacity', '0');
+    if (simLivePaintWashRef.current) simLivePaintWashRef.current.setAttribute('opacity', '0');
     setSimDragActive(false);
     setSimStrokePoints([]);
     setSimActionProgress(0);
@@ -3751,6 +3802,7 @@ export default function App() {
     setQuizAnswers({});
     setQuizSubmitted(false);
     setShowFacultyGovernanceBox(false);
+    setShowModuleSectionsSidebar(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -5378,7 +5430,7 @@ export default function App() {
           TOP NAVIGATION BAR
          ========================================== */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between gap-3">
           {/* Brand */}
           <button
             type="button"
@@ -5468,7 +5520,8 @@ export default function App() {
 
               {/* Search Results Dropdown */}
               {showSearchDropdown && globalSearchQuery.trim() && (
-                <div className="absolute right-0 mt-2 w-96 max-h-[420px] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-3 space-y-3 z-50">
+                <div className="absolute right-0 mt-2 w-96 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden z-50">
+                  <div className="max-h-[420px] overflow-y-auto p-3 space-y-3">
                   {!hasAnySearchResults ? (
                     <p className="text-xs text-slate-500 text-center py-4">
                       No matches found for &ldquo;{globalSearchQuery}&rdquo;.
@@ -5594,6 +5647,7 @@ export default function App() {
                       )}
                     </>
                   )}
+                  </div>
                 </div>
               )}
             </div>
@@ -5641,7 +5695,8 @@ export default function App() {
           )}
         </div>
         {globalSearchQuery.trim() && hasAnySearchResults && (
-          <div className="mt-2 bg-slate-50 rounded-xl border border-slate-200 p-2 space-y-1.5 max-h-52 overflow-y-auto">
+          <div className="mt-2 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <div className="p-2 space-y-1.5 max-h-52 overflow-y-auto">
             {searchResults.hardware.map((hw) => (
               <button
                 key={hw.id}
@@ -5700,6 +5755,7 @@ export default function App() {
                 <span className="font-semibold text-slate-900">{m.title}</span>
               </button>
             ))}
+            </div>
           </div>
         )}
       </div>
@@ -5707,7 +5763,7 @@ export default function App() {
       {/* ==========================================
           MAIN CONTENT AREA
          ========================================== */}
-      <main className="max-w-6xl mx-auto w-full flex-1 px-4 sm:px-6 py-6 sm:py-8">
+      <main className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8">
         {/* ========================================== 1A. CLASSIC ON-CALL HOME VIEW ========================================== */}
         {activeTopTab === 'pathways' && !activePathwayId && onCallSubView === 'main' && (
           <div className="space-y-8 sm:space-y-10">
@@ -6587,6 +6643,31 @@ export default function App() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
+                        onClick={() => setShowModuleSectionsSidebar((prev) => !prev)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                          showModuleSectionsSidebar
+                            ? 'bg-slate-900 border-slate-900 text-white'
+                            : moduleNightMode
+                            ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                        title="Show or Collapse Module Sections Menu"
+                      >
+                        <List className="w-3.5 h-3.5" />
+                        <span>
+                          {showModuleSectionsSidebar
+                            ? 'Hide Sections'
+                            : `Sections (${activeSectionIndex + 1}/${activeModule.sections.length})`}
+                        </span>
+                        {showModuleSectionsSidebar ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handlePrintModulePocketGuide(activeModule)}
                         className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
                           moduleNightMode
@@ -6707,81 +6788,93 @@ export default function App() {
                     )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Left Desktop Sections Sidebar (Sequential Unlock + Knowledge Check & CPD) */}
-                    <div className="hidden lg:block lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs space-y-3 sticky top-24">
-                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2.5">
-                        Module Sections
-                      </div>
-                      <div className="space-y-1.5">
-                        {activeModule.sections.map((s, idx) => {
-                          const isSectionUnlocked = idx <= maxReachedSectionIndex;
-                          return (
-                            <button
-                              key={s.id || idx}
-                              type="button"
-                              disabled={!isSectionUnlocked}
-                              onClick={() => {
-                                setQuizUnlocked(false);
-                                setActiveSectionIndex(idx);
-                              }}
-                              className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2 ${
-                                !quizUnlocked && activeSectionIndex === idx
-                                  ? 'bg-slate-900 text-white font-semibold'
-                                  : isSectionUnlocked
-                                  ? 'text-slate-600 hover:bg-slate-100'
-                                  : 'text-slate-400 bg-slate-50/70 opacity-60 cursor-not-allowed'
-                              }`}
-                            >
-                              <span className="truncate">
-                                {idx + 1}. {s.heading}
-                              </span>
-                              {!isSectionUnlocked ? (
-                                <Lock className="w-3 h-3 shrink-0 text-slate-400" />
-                              ) : !quizUnlocked && activeSectionIndex === idx ? (
-                                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                              ) : null}
-                            </button>
-                          );
-                        })}
-
-                        <div className="pt-2 border-t border-slate-100">
+                    {/* Collapsible Module Sections Panel (Hidden by default so text never feels squished) */}
+                    {showModuleSectionsSidebar && (
+                      <div className="lg:col-span-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3 lg:sticky lg:top-24">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                            Module Sections
+                          </span>
                           <button
                             type="button"
-                            disabled={
-                              !quizUnlocked &&
-                              maxReachedSectionIndex < activeModule.sections.length - 1
-                            }
-                            onClick={() => {
-                              setQuizUnlocked(true);
-                              setQuizAttemptSeed((s) => s + 1);
-                              setQuizAnswers({});
-                              setQuizSubmitted(false);
-                              if ((activeModule.quiz || []).length === 0) {
-                                markModuleCompleted(activeModule.id);
-                              }
-                            }}
-                            className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                              quizUnlocked
-                                ? 'bg-emerald-600 text-white'
-                                : maxReachedSectionIndex >= activeModule.sections.length - 1
-                                ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                                : 'bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed'
-                            }`}
+                            onClick={() => setShowModuleSectionsSidebar(false)}
+                            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+                            title="Collapse sections"
                           >
-                            <span>Knowledge Check &amp; CPD</span>
-                            {maxReachedSectionIndex >= activeModule.sections.length - 1 ||
-                            quizUnlocked ? (
-                              <Sparkles className="w-3.5 h-3.5" />
-                            ) : (
-                              <Lock className="w-3 h-3" />
-                            )}
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </div>
-                    </div>
+                        <div className="space-y-1.5">
+                          {activeModule.sections.map((s, idx) => {
+                            const isSectionUnlocked = idx <= maxReachedSectionIndex;
+                            return (
+                              <button
+                                key={s.id || idx}
+                                type="button"
+                                disabled={!isSectionUnlocked}
+                                onClick={() => {
+                                  setQuizUnlocked(false);
+                                  setActiveSectionIndex(idx);
+                                }}
+                                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium transition flex items-center justify-between gap-2 ${
+                                  !quizUnlocked && activeSectionIndex === idx
+                                    ? 'bg-slate-900 text-white font-semibold'
+                                    : isSectionUnlocked
+                                    ? 'text-slate-600 hover:bg-slate-100'
+                                    : 'text-slate-400 bg-slate-50/70 opacity-60 cursor-not-allowed'
+                                }`}
+                              >
+                                <span className="truncate">
+                                  {idx + 1}. {s.heading}
+                                </span>
+                                {!isSectionUnlocked ? (
+                                  <Lock className="w-3 h-3 shrink-0 text-slate-400" />
+                                ) : !quizUnlocked && activeSectionIndex === idx ? (
+                                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                ) : null}
+                              </button>
+                            );
+                          })}
 
-                    {/* Right Rich Section Content / Shuffled Knowledge Check & CPD Certificate */}
-                    <div className="lg:col-span-8">
+                          <div className="pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              disabled={
+                                !quizUnlocked &&
+                                maxReachedSectionIndex < activeModule.sections.length - 1
+                              }
+                              onClick={() => {
+                                setQuizUnlocked(true);
+                                setQuizAttemptSeed((s) => s + 1);
+                                setQuizAnswers({});
+                                setQuizSubmitted(false);
+                                if ((activeModule.quiz || []).length === 0) {
+                                  markModuleCompleted(activeModule.id);
+                                }
+                              }}
+                              className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
+                                quizUnlocked
+                                  ? 'bg-emerald-600 text-white'
+                                  : maxReachedSectionIndex >= activeModule.sections.length - 1
+                                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                  : 'bg-slate-50 text-slate-400 opacity-60 cursor-not-allowed'
+                              }`}
+                            >
+                              <span>Knowledge Check &amp; CPD</span>
+                              {maxReachedSectionIndex >= activeModule.sections.length - 1 ||
+                              quizUnlocked ? (
+                                <Sparkles className="w-3.5 h-3.5" />
+                              ) : (
+                                <Lock className="w-3 h-3" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Main Rich Section Content / Shuffled Knowledge Check & CPD Certificate */}
+                    <div className={showModuleSectionsSidebar ? 'lg:col-span-9' : 'lg:col-span-12'}>
                       {!quizUnlocked && activeModule.sections[activeSectionIndex] && (
                         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
                           <div className="space-y-2">
@@ -7458,6 +7551,9 @@ export default function App() {
                   if (simHoldCircleRef.current) {
                     simHoldCircleRef.current.setAttribute('opacity', '0');
                   }
+                  if (simLivePaintWashRef.current) {
+                    simLivePaintWashRef.current.setAttribute('opacity', '0');
+                  }
                   setSimDragActive(false);
                   setSimStrokePoints([]);
                   setSimActionProgress(0);
@@ -7525,6 +7621,12 @@ export default function App() {
                     if (simLiveProgressTextRef.current) {
                       simLiveProgressTextRef.current.textContent = `${rawPct}%`;
                     }
+                    if (simLivePaintWashRef.current) {
+                      simLivePaintWashRef.current.setAttribute(
+                        'opacity',
+                        String(Math.min(0.95, 0.18 + (rawPct / 100) * 0.77))
+                      );
+                    }
                     if (rawPct >= 100) {
                       setSimStrokePoints([...simStrokeRef.current]);
                       completeCurrentSimStep();
@@ -7534,6 +7636,7 @@ export default function App() {
 
                 const handleInteractivePointerDown = (e) => {
                   if (activeSimComplication) return;
+                  if (e.preventDefault) e.preventDefault();
                   if (e.currentTarget.setPointerCapture) {
                     try {
                       e.currentTarget.setPointerCapture(e.pointerId);
@@ -8743,6 +8846,20 @@ export default function App() {
                                       </>
                                     )}
 
+                                    {/* Live Progressive Chlorhexidine Skin Prep Wash Layer */}
+                                    {currentSimStep.interactionType === 'paint' &&
+                                      currentSimStep.targetZone && (
+                                        <circle
+                                          ref={simLivePaintWashRef}
+                                          cx={currentSimStep.targetZone.x}
+                                          cy={currentSimStep.targetZone.y}
+                                          r={currentSimStep.targetZone.r + 8}
+                                          fill="url(#chlorhexWashGrad)"
+                                          opacity={isStepDone ? '0.95' : '0'}
+                                          pointerEvents="none"
+                                        />
+                                      )}
+
                                     {/* Zero-Lag Direct DOM Polyline for Antiseptic Paint & Draw Strokes */}
                                     <polyline
                                       ref={simLivePolylineRef}
@@ -8750,13 +8867,13 @@ export default function App() {
                                       fill="none"
                                       stroke={
                                         currentSimStep.interactionType === 'paint'
-                                          ? 'rgba(249, 115, 22, 0.48)'
+                                          ? 'rgba(249, 115, 22, 0.62)'
                                           : selectedSimTool.includes('scalpel')
                                           ? '#e11d48'
                                           : '#2563eb'
                                       }
                                       strokeWidth={
-                                        currentSimStep.interactionType === 'paint' ? '28' : '4.5'
+                                        currentSimStep.interactionType === 'paint' ? '32' : '4.5'
                                       }
                                       strokeLinecap="round"
                                       strokeLinejoin="round"
@@ -8902,9 +9019,9 @@ export default function App() {
                                         cx={currentSimStep.targetZone.x}
                                         cy={currentSimStep.targetZone.y}
                                         r={currentSimStep.targetZone.r + 4}
-                                        fill="none"
+                                        fill="rgba(16, 185, 129, 0.12)"
                                         stroke="#10b981"
-                                        strokeWidth="4.5"
+                                        strokeWidth="6"
                                         strokeLinecap="round"
                                         opacity="0"
                                         transform={`rotate(-90 ${currentSimStep.targetZone.x} ${currentSimStep.targetZone.y})`}
@@ -9037,8 +9154,19 @@ export default function App() {
                                 </div>
 
                                 <div className="grid grid-cols-2 md:grid-cols-1 gap-1.5 max-h-[250px] overflow-y-auto pr-0.5">
-                                  {activeSim.tools.map((tool) => {
+                                  {(activeSim.supportsAgeSwitch !== false
+                                    ? activeSim.tools.filter((tool) =>
+                                        visibleSimSteps.some((st) => st.requiredTool === tool.id)
+                                      )
+                                    : activeSim.tools
+                                  ).map((tool) => {
                                     const isSelected = selectedSimTool === tool.id;
+                                    const displayShort =
+                                      activeSim.id === 'sim-cric' &&
+                                      tool.id === 'tool-tube' &&
+                                      simAgeGroup !== 'adolescent'
+                                        ? 'O2 / EtCO2 Hub'
+                                        : tool.short;
                                     return (
                                       <button
                                         key={tool.id}
@@ -9054,7 +9182,7 @@ export default function App() {
                                         }`}
                                       >
                                         {renderSimToolGlyph(tool.id, 'w-3.5 h-3.5 shrink-0')}
-                                        <span className="truncate">{tool.short}</span>
+                                        <span className="truncate">{displayShort}</span>
                                       </button>
                                     );
                                   })}
@@ -12028,8 +12156,8 @@ export default function App() {
       {/* ==========================================
           FOOTER: GOVERNANCE, COPYRIGHT, RESOURCES & FEEDBACK
          ========================================== */}
-      <footer className="border-t border-slate-200/80 bg-white py-5 px-4 sm:px-6 mt-12">
-        <div className="max-w-6xl mx-auto flex flex-col gap-3 text-xs text-slate-500">
+      <footer className="border-t border-slate-200/80 bg-white py-5 px-4 sm:px-6 lg:px-8 xl:px-10 mt-12">
+        <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto flex flex-col gap-3 text-xs text-slate-500">
           <div className="flex flex-col md:flex-row items-center justify-between gap-2">
             <span className="text-center md:text-left">
               © {new Date().getFullYear()} <strong>PaedTraches.co.uk</strong> ({siteNotices.version}) — {siteNotices.footerNotice}
@@ -12192,9 +12320,9 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmitCourseFeedback}
-            className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3.5 shrink-0">
               <div className="flex items-center gap-2">
                 <MessageSquarePlus className="w-5 h-5 text-emerald-600" />
                 <h3 className="text-base font-bold text-slate-900">Course Content Feedback</h3>
@@ -12208,6 +12336,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="px-6 py-4 overflow-y-auto flex-1 space-y-4">
             {courseFeedbackSaved ? (
               <div className="py-6 text-center space-y-2">
                 <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
@@ -12316,6 +12445,7 @@ export default function App() {
                 </div>
               </>
             )}
+            </div>
           </form>
         </div>
       )}
@@ -12327,9 +12457,9 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmitWebsiteFeedback}
-            className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl space-y-4"
+            className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3.5 shrink-0">
               <div className="flex items-center gap-2">
                 <Bug className="w-5 h-5 text-rose-600" />
                 <h3 className="text-base font-bold text-slate-900">
@@ -12345,6 +12475,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="px-6 py-4 overflow-y-auto flex-1 space-y-4">
             {websiteFeedbackSaved ? (
               <div className="py-6 text-center space-y-2">
                 <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
@@ -12441,6 +12572,7 @@ export default function App() {
                 </div>
               </>
             )}
+            </div>
           </form>
         </div>
       )}
@@ -12450,8 +12582,8 @@ export default function App() {
          ========================================== */}
       {activeToolModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg lg:max-w-xl w-full border border-slate-200 shadow-xl max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3.5 shrink-0">
               <div className="flex items-center gap-2.5">
                 {activeToolModal === 'calculator' && (
                   <>
@@ -12503,6 +12635,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="px-6 py-5 overflow-y-auto flex-1 space-y-5">
             {/* CLASSIC TUBE & HARDWARE ID (WITH OFFLINE UPLOADED PHOTOS) */}
             {activeToolModal === 'hardware' && (
               <div className="space-y-3.5">
@@ -13470,6 +13603,7 @@ export default function App() {
                   </div>
                 );
               })()}
+            </div>
           </div>
         </div>
       )}
@@ -13479,8 +13613,8 @@ export default function App() {
          ========================================== */}
       {flowchartInspectNode && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl max-h-[85vh] overflow-hidden flex flex-col">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 pt-5 pb-3 shrink-0">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
                   {cleanStepTitle(flowchartInspectNode.title)}
@@ -13499,19 +13633,21 @@ export default function App() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {flowchartInspectNode.criticalNote && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900">
-                {flowchartInspectNode.criticalNote}
-              </div>
-            )}
-            {flowchartInspectNode.checklist && flowchartInspectNode.checklist.length > 0 && (
-              <ul className="space-y-2 text-sm text-slate-700 list-disc pl-5">
-                {flowchartInspectNode.checklist.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            )}
-            <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <div className="px-6 py-4 overflow-y-auto flex-1 space-y-4">
+              {flowchartInspectNode.criticalNote && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900">
+                  {flowchartInspectNode.criticalNote}
+                </div>
+              )}
+              {flowchartInspectNode.checklist && flowchartInspectNode.checklist.length > 0 && (
+                <ul className="space-y-2 text-sm text-slate-700 list-disc pl-5">
+                  {flowchartInspectNode.checklist.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="px-6 py-3.5 border-t border-slate-100 flex justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setFlowchartInspectNode(null)}
@@ -13541,7 +13677,7 @@ export default function App() {
          ========================================== */}
       {showGovernanceModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 shadow-xl space-y-4 max-h-[88vh] flex flex-col">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 shadow-xl space-y-4 max-h-[88vh] overflow-hidden flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
               <div className="flex items-center gap-2">
                 <Scale className="w-5 h-5 text-emerald-600" />
@@ -13900,8 +14036,8 @@ export default function App() {
          ========================================== */}
       {showCpdModal && activeModule && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 border border-slate-200 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white rounded-2xl max-w-xl lg:max-w-2xl w-full border border-slate-200 shadow-2xl max-h-[92vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3 shrink-0">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-emerald-600" />
                 <h3 className="text-base font-bold text-slate-900">
@@ -13917,6 +14053,7 @@ export default function App() {
               </button>
             </div>
 
+            <div className="px-6 py-4 overflow-y-auto flex-1 space-y-4">
             <p className="text-xs text-slate-500">
               Your details stay strictly on your own device (zero PII stored in the cloud). Enter your name and optional appraisal reflection below, then download or save as PDF.
             </p>
@@ -14041,7 +14178,9 @@ export default function App() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowCpdModal(false)}
