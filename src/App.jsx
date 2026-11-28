@@ -126,7 +126,8 @@ try {
     auth = getAuth(firebaseApp);
     try {
       db = initializeFirestore(firebaseApp, {
-        experimentalAutoDetectLongPolling: true
+        experimentalForceLongPolling: true,
+        useFetchStreams: false
       });
     } catch {
       db = getFirestore(firebaseApp);
@@ -159,7 +160,7 @@ const getEmbedVideoInfo = (url = '') => {
   if (ytMatch && ytMatch[1]) {
     return {
       type: 'iframe',
-      src: `https://www.youtube.com/embed/${ytMatch[1]}`
+      src: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0`
     };
   }
   const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
@@ -2658,6 +2659,7 @@ export default function App() {
   const [miniCaseAnswers, setMiniCaseAnswers] = useState({});
   const [miniCaseRevealed, setMiniCaseRevealed] = useState({});
   const [expandedVideoTranscripts, setExpandedVideoTranscripts] = useState({});
+  const [failedMediaIds, setFailedMediaIds] = useState({});
   const [showFacultyGovernanceBox, setShowFacultyGovernanceBox] = useState(false);
   const [completedModules, setCompletedModules] = useState(() => {
     try {
@@ -3053,45 +3055,62 @@ export default function App() {
   // FIREBASE SYNC, TIMERS & PROCEDURE SIM EFFECTS
   // ==========================================
 
-  // Firebase Anonymous Auth & Admin Session Listener
+  // Firebase Anonymous Auth & Admin Session Listener (With 5s Strict-Firewall Offline Fallback)
   useEffect(() => {
     if (!auth) {
       setCloudStatus('offline');
       return;
     }
-    const unsub = onAuthStateChanged(auth, async (u) => {
-      if (!u) {
-        try {
-          await signInAnonymously(auth);
-        } catch {
-          setCloudStatus('offline');
+
+    const handleOfflineEvent = () => setCloudStatus('offline');
+    window.addEventListener('offline', handleOfflineEvent);
+
+    const fallbackTimer = setTimeout(() => {
+      setCloudStatus((prev) => (prev === 'connecting' ? 'offline' : prev));
+    }, 5000);
+
+    const unsub = onAuthStateChanged(
+      auth,
+      async (u) => {
+        if (!u) {
+          try {
+            await signInAnonymously(auth);
+          } catch {
+            setCloudStatus('offline');
+          }
+          return;
         }
-        return;
-      }
-      setFbUser(u);
-      if (!u.isAnonymous && u.email) {
-        setIsAdminSignedIn(true);
-        const cleanEmail = u.email.toLowerCase();
-        setAdminUsers((prev) => {
-          const matched = prev.find((adm) => adm.email.toLowerCase() === cleanEmail);
-          const resolved = matched || {
-            id: u.uid,
-            name: u.displayName || cleanEmail.split('@')[0],
-            email: cleanEmail,
-            role: 'Clinical Lead (Super Admin)',
-            addedAt: new Date().toISOString().slice(0, 10)
-          };
-          setCurrentAdminUser(resolved);
-          setOwnProfileForm({
-            name: resolved.name,
-            email: resolved.email,
-            newPassword: ''
+        setFbUser(u);
+        if (!u.isAnonymous && u.email) {
+          setIsAdminSignedIn(true);
+          const cleanEmail = u.email.toLowerCase();
+          setAdminUsers((prev) => {
+            const matched = prev.find((adm) => adm.email.toLowerCase() === cleanEmail);
+            const resolved = matched || {
+              id: u.uid,
+              name: u.displayName || cleanEmail.split('@')[0],
+              email: cleanEmail,
+              role: 'Clinical Lead (Super Admin)',
+              addedAt: new Date().toISOString().slice(0, 10)
+            };
+            setCurrentAdminUser(resolved);
+            setOwnProfileForm({
+              name: resolved.name,
+              email: resolved.email,
+              newPassword: ''
+            });
+            return matched ? prev : [...prev, resolved];
           });
-          return matched ? prev : [...prev, resolved];
-        });
-      }
-    });
-    return () => unsub();
+        }
+      },
+      () => setCloudStatus('offline')
+    );
+
+    return () => {
+      clearTimeout(fallbackTimer);
+      window.removeEventListener('offline', handleOfflineEvent);
+      unsub();
+    };
   }, []);
 
   // Real-Time Cloud Firestore Sync (with Automatic Offline localStorage Fallback)
@@ -3775,12 +3794,30 @@ export default function App() {
     ctx.lineWidth = 3;
     ctx.strokeRect(64, 64, 1472, 1002);
 
+    const drawRoundedRect = (x, y, w, h, r) => {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, radius);
+      } else {
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+    };
+
     const logoGrad = ctx.createLinearGradient(110, 105, 196, 191);
     logoGrad.addColorStop(0, '#10b981');
     logoGrad.addColorStop(1, '#0f766e');
     ctx.fillStyle = logoGrad;
-    ctx.beginPath();
-    ctx.roundRect(110, 105, 86, 86, 20);
+    drawRoundedRect(110, 105, 86, 86, 20);
     ctx.fill();
 
     ctx.strokeStyle = '#ffffff';
@@ -3788,11 +3825,9 @@ export default function App() {
     ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.roundRect(124, 130, 58, 14, 7);
+    drawRoundedRect(124, 130, 58, 14, 7);
     ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(144, 118, 18, 12, 3);
+    drawRoundedRect(144, 118, 18, 12, 3);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(147, 144);
@@ -3817,8 +3852,7 @@ export default function App() {
     ctx.fillText('PaedTraches.co.uk  •  Paediatric Tracheostomy Clinical Education', 216, 178);
 
     ctx.fillStyle = '#ecfdf5';
-    ctx.beginPath();
-    ctx.roundRect(1185, 115, 300, 52, 26);
+    drawRoundedRect(1185, 115, 300, 52, 26);
     ctx.fill();
     ctx.strokeStyle = '#6ee7b7';
     ctx.lineWidth = 2;
@@ -3888,8 +3922,7 @@ export default function App() {
 
     if (hasReflection) {
       ctx.fillStyle = '#f8fafc';
-      ctx.beginPath();
-      ctx.roundRect(150, 680, 1300, 240, 20);
+      drawRoundedRect(150, 680, 1300, 240, 20);
       ctx.fill();
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 2;
@@ -4100,28 +4133,47 @@ export default function App() {
                 : 'grid-cols-1 md:grid-cols-2'
             }`}
           >
-            {sec.images.map((img) => (
-              <div
-                key={img.id}
-                className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs"
-              >
-                <img
-                  src={img.url}
-                  alt={img.title}
-                  className="w-full max-h-72 object-cover"
-                />
-                <div className="p-3.5">
-                  <div className="font-bold text-xs sm:text-sm text-slate-900">
-                    {img.title}
-                  </div>
-                  {img.caption && (
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                      {img.caption}
-                    </p>
+            {sec.images.map((img) => {
+              const imgFailed = !!failedMediaIds[img.id];
+              return (
+                <div
+                  key={img.id}
+                  className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs"
+                >
+                  {imgFailed ? (
+                    <div className="p-6 bg-slate-100 text-center space-y-1.5 border-b border-slate-200">
+                      <ImageIcon className="w-6 h-6 text-slate-400 mx-auto" />
+                      <div className="text-xs font-semibold text-slate-600">
+                        External image unavailable on restricted Wi-Fi / offline mode
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Upload photos directly in Admin to embed them offline without external domains.
+                      </p>
+                    </div>
+                  ) : (
+                    <img
+                      src={img.url}
+                      alt={img.title}
+                      loading="lazy"
+                      onError={() =>
+                        setFailedMediaIds((prev) => ({ ...prev, [img.id]: true }))
+                      }
+                      className="w-full max-h-72 object-cover"
+                    />
                   )}
+                  <div className="p-3.5">
+                    <div className="font-bold text-xs sm:text-sm text-slate-900">
+                      {img.title}
+                    </div>
+                    {img.caption && (
+                      <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        {img.caption}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -4135,10 +4187,12 @@ export default function App() {
                   className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xs"
                 >
                   {embed.type === 'iframe' && (
-                    <div className="aspect-video w-full bg-slate-900">
+                    <div className="aspect-video w-full bg-slate-900 relative">
                       <iframe
                         src={embed.src}
                         title={vid.title}
+                        loading="lazy"
+                        referrerPolicy="strict-origin-when-cross-origin"
                         className="w-full h-full"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
@@ -4172,6 +4226,20 @@ export default function App() {
                       {vid.description && (
                         <p className="text-xs text-slate-500 leading-relaxed">
                           {vid.description}
+                        </p>
+                      )}
+                      {embed.type === 'iframe' && (
+                        <p className="text-[11px] text-slate-400">
+                          Blocked on NHS / Eduroam Wi-Fi? Read the chapters below or{' '}
+                          <a
+                            href={vid.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-emerald-700 font-semibold hover:underline"
+                          >
+                            open video directly
+                          </a>
+                          .
                         </p>
                       )}
                     </div>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ptGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#0f766e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ptGrad)" />
+  <g transform="translate(96, 96) scale(10)" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="9" width="22" height="5" rx="2.5" stroke-width="2.2" />
+    <path d="M12.5 5H19.5V9H12.5V5Z" fill="#ffffff" fill-opacity="0.3" stroke-width="2" />
+    <path d="M13.5 14V18.5C13.5 22.5 16 25.5 20.5 26.5M18.5 14V17.5C18.5 19.8 19.8 21.5 22.5 22.2" stroke-width="2.3" />
+    <circle cx="9" cy="11.5" r="1" fill="#ffffff" stroke="none" />
+    <circle cx="23" cy="11.5" r="1" fill="#ffffff" stroke="none" />
+  </g>
+</svg>
