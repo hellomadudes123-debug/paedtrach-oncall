@@ -406,15 +406,7 @@ const INITIAL_SITE_NOTICES = {
 **3. Clinician Privacy & Functional Storage:** Clinicians do not need to create an account or submit personal data to use the pathways, learning modules, or feedback forms. Anonymous feedback entries are automatically purged after 6 months. Strictly necessary local storage is used only to cache emergency pathways and offline Tube ID photos for low-signal shift use.`
 };
 
-const INITIAL_ADMIN_USERS = [
-  {
-    id: 'adm-lead-1',
-    name: 'Clinical Airway Lead',
-    email: 'ent.lead@nhs.net',
-    role: 'Clinical Lead (Super Admin)',
-    addedAt: '2026-01-15'
-  }
-];
+const INITIAL_ADMIN_USERS = [];
 
 const INITIAL_AUDIT_LOGS = [
   {
@@ -2745,15 +2737,16 @@ export default function App() {
   // ==========================================
   const [isAdminSignedIn, setIsAdminSignedIn] = useState(false);
   const [currentAdminUser, setCurrentAdminUser] = useState(null);
-  const [adminEmailInput, setAdminEmailInput] = useState('ent.lead@nhs.net');
+  const [adminEmailInput, setAdminEmailInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
+  const [adminResetNotice, setAdminResetNotice] = useState('');
   const [adminTab, setAdminTab] = useState('pathways'); // 'pathways' | 'modules' | 'tube-id' | 'sims' | 'feedback' | 'resources' | 'notices' | 'team'
   const [adminFeedbackSubTab, setAdminFeedbackSubTab] = useState('course'); // 'course' | 'website'
   const [cmsNotification, setCmsNotification] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [ownProfileForm, setOwnProfileForm] = useState({
-    name: 'Clinical Airway Lead',
-    email: 'ent.lead@nhs.net',
+    name: '',
+    email: '',
     newPassword: ''
   });
   const [newAdminForm, setNewAdminForm] = useState({
@@ -5095,20 +5088,20 @@ export default function App() {
   // Admin: Team Management, Profile/Password & Site Notices Handlers
   const activeAdminProfile = useMemo(() => {
     if (currentAdminUser) return currentAdminUser;
-    const matchByInput = adminUsers.find(
-      (u) => u.email.toLowerCase() === adminEmailInput.trim().toLowerCase()
-    );
+    const fbEmail = fbUser && !fbUser.isAnonymous && fbUser.email ? fbUser.email.toLowerCase() : '';
+    const matched = fbEmail
+      ? adminUsers.find((u) => u.email.toLowerCase() === fbEmail)
+      : null;
     return (
-      matchByInput ||
-      adminUsers[0] || {
-        id: 'adm-lead-1',
-        name: 'Clinical Airway Lead',
-        email: adminEmailInput.trim() || 'ent.lead@nhs.net',
+      matched || {
+        id: fbUser?.uid || 'adm-active',
+        name: fbUser?.displayName || (fbEmail ? fbEmail.split('@')[0] : 'Admin'),
+        email: fbEmail,
         role: 'Clinical Lead (Super Admin)',
         addedAt: new Date().toISOString().slice(0, 10)
       }
     );
-  }, [currentAdminUser, adminUsers, adminEmailInput]);
+  }, [currentAdminUser, adminUsers, fbUser]);
 
   useEffect(() => {
     if (isAdminSignedIn && activeAdminProfile) {
@@ -9138,9 +9131,9 @@ export default function App() {
         )}
 
         {/* ==========================================
-            3. FULL-SCREEN ADMIN CONTENT MANAGER
+            3. FULL-SCREEN ADMIN CONTENT MANAGER (STRICT FIREBASE AUTH REQUIRED)
            ========================================== */}
-        {activeTopTab === 'admin' && !isAdminSignedIn && (
+        {activeTopTab === 'admin' && !(isAdminSignedIn && fbUser && !fbUser.isAnonymous) && (
           <div className="max-w-md mx-auto my-8">
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
               <div className="flex items-center gap-3">
@@ -9152,7 +9145,7 @@ export default function App() {
                     Clinical Admin Sign In
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-500">
-                    Sign in with Firebase Admin email &amp; password (or leave password blank for local preview).
+                    Authorised clinical editors only. Sign in with your registered Firebase Admin email &amp; password.
                   </p>
                 </div>
               </div>
@@ -9161,60 +9154,132 @@ export default function App() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setAdminAuthError('');
-                  if (auth && adminPassInput.trim()) {
-                    try {
-                      await signInWithEmailAndPassword(
-                        auth,
-                        adminEmailInput.trim().toLowerCase(),
-                        adminPassInput
-                      );
-                      setIsAdminSignedIn(true);
-                      setAdminPassInput('');
-                      return;
-                    } catch (err) {
-                      setAdminAuthError(
-                        err?.message || 'Sign-in failed. Check your Firebase Admin email & password.'
-                      );
+                  setAdminResetNotice('');
+                  const cleanEmail = adminEmailInput.trim().toLowerCase();
+                  if (!cleanEmail || !adminPassInput) {
+                    setAdminAuthError('Please enter both your authorised email and password.');
+                    return;
+                  }
+                  if (!auth) {
+                    setAdminAuthError(
+                      'Cloud authentication is unavailable offline. An internet connection is required for Admin sign-in.'
+                    );
+                    return;
+                  }
+                  setAuthLoading(true);
+                  try {
+                    const cred = await signInWithEmailAndPassword(
+                      auth,
+                      cleanEmail,
+                      adminPassInput
+                    );
+                    if (!cred?.user || cred.user.isAnonymous) {
+                      setAdminAuthError('Authorised email/password admin account required.');
                       return;
                     }
+                    setFbUser(cred.user);
+                    setIsAdminSignedIn(true);
+                    setAdminPassInput('');
+                  } catch (err) {
+                    const code = err?.code || '';
+                    if (
+                      code === 'auth/invalid-credential' ||
+                      code === 'auth/wrong-password' ||
+                      code === 'auth/user-not-found'
+                    ) {
+                      setAdminAuthError('Incorrect email or password. Access denied.');
+                    } else if (code === 'auth/too-many-requests') {
+                      setAdminAuthError(
+                        'Too many failed sign-in attempts. Please wait a few minutes or reset your password.'
+                      );
+                    } else if (code === 'auth/network-request-failed') {
+                      setAdminAuthError(
+                        'Network error — check your internet connection or try off restricted Wi-Fi.'
+                      );
+                    } else {
+                      setAdminAuthError(
+                        err?.message || 'Sign-in failed. Check your authorised email & password.'
+                      );
+                    }
+                  } finally {
+                    setAuthLoading(false);
                   }
-                  setIsAdminSignedIn(true);
                 }}
                 className="space-y-4"
               >
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Clinical Lead Email
+                    Authorised Admin Email *
                   </label>
                   <input
                     type="email"
                     required
+                    autoComplete="username"
                     value={adminEmailInput}
                     onChange={(e) => {
                       setAdminEmailInput(e.target.value);
                       setAdminAuthError('');
+                      setAdminResetNotice('');
                     }}
-                    placeholder="name@nhs.net"
+                    placeholder="Enter your authorised email"
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Firebase Password
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Password *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setAdminAuthError('');
+                        setAdminResetNotice('');
+                        const cleanEmail = adminEmailInput.trim().toLowerCase();
+                        if (!cleanEmail) {
+                          setAdminAuthError('Enter your email above first, then click Forgot password.');
+                          return;
+                        }
+                        if (!auth) {
+                          setAdminAuthError('Internet connection required to send reset email.');
+                          return;
+                        }
+                        try {
+                          await sendPasswordResetEmail(auth, cleanEmail);
+                          setAdminResetNotice(
+                            `If ${cleanEmail} is an authorised admin account, a password reset link has been sent.`
+                          );
+                        } catch {
+                          setAdminResetNotice(
+                            `If ${cleanEmail} is an authorised admin account, a password reset link has been sent.`
+                          );
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-emerald-700 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                   <input
                     type="password"
+                    required
+                    autoComplete="current-password"
                     value={adminPassInput}
                     onChange={(e) => {
                       setAdminPassInput(e.target.value);
                       setAdminAuthError('');
                     }}
-                    placeholder="••••••••"
+                    placeholder="Enter your password"
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-emerald-500"
                   />
                   {adminAuthError && (
                     <p className="text-xs font-semibold text-rose-600 mt-1.5">{adminAuthError}</p>
+                  )}
+                  {adminResetNotice && (
+                    <p className="text-xs font-semibold text-emerald-700 mt-1.5">
+                      {adminResetNotice}
+                    </p>
                   )}
                 </div>
 
@@ -9228,9 +9293,11 @@ export default function App() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-2xs"
+                    disabled={authLoading}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-2xs"
                   >
-                    Open Content Manager
+                    {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>{authLoading ? 'Signing In...' : 'Sign In to Admin'}</span>
                   </button>
                 </div>
               </form>
@@ -9238,7 +9305,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTopTab === 'admin' && isAdminSignedIn && (
+        {activeTopTab === 'admin' && isAdminSignedIn && fbUser && !fbUser.isAnonymous && (
           <div className="space-y-6">
             {/* Full-Screen Admin Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
