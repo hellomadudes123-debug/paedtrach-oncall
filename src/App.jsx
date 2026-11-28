@@ -82,8 +82,10 @@ import {
   Scale,
   Search,
   Settings,
+  Share,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Stethoscope,
   Sun,
@@ -96,6 +98,7 @@ import {
   UserPlus,
   Users,
   Video,
+  WifiOff,
   Wrench,
   X,
   Zap
@@ -2683,6 +2686,178 @@ export default function App() {
   const [handoverForm, setHandoverForm] = useState(createEmptyHandoverForm);
   const [showHandoverCpr, setShowHandoverCpr] = useState(false);
   const [handoverCopied, setHandoverCopied] = useState(false);
+
+  const closeToolModal = () => {
+    setActiveToolModal(null);
+    setHandoverForm(createEmptyHandoverForm());
+    setShowHandoverCpr(false);
+    setHandoverCopied(false);
+    setBagChecked({});
+    setSelectedTubeIdSize('4.0');
+    setHighlightedTubeId(null);
+    setSelectedTroubleshootId('ts-high-resistance');
+  };
+
+  // Dedicated Save to Phone Home Screen & Offline Shift Cache State
+  const [showOfflineModal, setShowOfflineModal] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isAppInstalled, setIsAppInstalled] = useState(() => {
+    try {
+      return (
+        (typeof window !== 'undefined' &&
+          window.matchMedia &&
+          window.matchMedia('(display-mode: standalone)').matches) ||
+        (typeof navigator !== 'undefined' && navigator.standalone === true)
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [offlineCacheStatus, setOfflineCacheStatus] = useState(() => {
+    try {
+      return localStorage.getItem('pt_offline_cached_at') ? 'ready' : 'idle';
+    } catch {
+      return 'idle';
+    }
+  });
+  const [offlineCachedAt, setOfflineCachedAt] = useState(() => {
+    try {
+      return localStorage.getItem('pt_offline_cached_at') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [offlineCachedAssetsCount, setOfflineCachedAssetsCount] = useState(0);
+
+  const isIosDevice = useMemo(() => {
+    try {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const isAndroidDevice = useMemo(() => {
+    try {
+      return /Android/i.test(navigator.userAgent || '');
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const handleAppInstalled = () => {
+      setIsAppInstalled(true);
+      setDeferredInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleTriggerInstallPrompt = async () => {
+    if (!deferredInstallPrompt) return;
+    try {
+      deferredInstallPrompt.prompt();
+      const choiceResult = await deferredInstallPrompt.userChoice;
+      if (choiceResult && choiceResult.outcome === 'accepted') {
+        setIsAppInstalled(true);
+      }
+      setDeferredInstallPrompt(null);
+    } catch {
+      // Fall back to manual instructions shown in modal
+    }
+  };
+
+  const handleCacheForOffline = async () => {
+    setOfflineCacheStatus('caching');
+    try {
+      localStorage.setItem('pt_pathways_classic_v4', JSON.stringify(pathways));
+      localStorage.setItem('pt_tube_hw_v2', JSON.stringify(tubeHardwareList));
+      localStorage.setItem('pt_modules_rich_v3', JSON.stringify(learningModules));
+      localStorage.setItem('pt_sims_v3', JSON.stringify(procedureSims));
+      localStorage.setItem('pt_ext_res_v1', JSON.stringify(externalResources));
+      localStorage.setItem('pt_site_notices_v1', JSON.stringify(siteNotices));
+
+      let cachedFiles = 0;
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        const cache = await window.caches.open('paedtraches-shell-v1');
+        const urlsToCache = new Set(['/', '/index.html', '/manifest.webmanifest', '/icon.svg']);
+        document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach((el) => {
+          const rawUrl = el.getAttribute('src') || el.getAttribute('href');
+          if (!rawUrl) return;
+          try {
+            const parsed = new URL(rawUrl, window.location.origin);
+            if (parsed.origin === window.location.origin) {
+              urlsToCache.add(parsed.pathname + parsed.search);
+            }
+          } catch {
+            // ignore malformed asset URLs
+          }
+        });
+
+        await Promise.all(
+          Array.from(urlsToCache).map(async (url) => {
+            try {
+              const resp = await fetch(url, { cache: 'no-cache' });
+              if (resp && resp.ok) {
+                await cache.put(url, resp.clone());
+                cachedFiles += 1;
+              }
+            } catch {
+              // ignore individual non-critical asset failures (e.g. in dev mode)
+            }
+          })
+        );
+      }
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const existingReg = await navigator.serviceWorker.getRegistration();
+          if (existingReg) {
+            existingReg.update().catch(() => {});
+          } else if (import.meta && import.meta.env && import.meta.env.PROD) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+          }
+        } catch {
+          // ignore SW registration errors in dev / unsupported browsers
+        }
+      }
+
+      const nowStamp = new Date().toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      localStorage.setItem('pt_offline_cached_at', nowStamp);
+      setOfflineCachedAt(nowStamp);
+      setOfflineCachedAssetsCount(cachedFiles);
+      setOfflineCacheStatus('ready');
+    } catch {
+      setOfflineCacheStatus('ready');
+    }
+  };
+
+  useEffect(() => {
+    if (!activeToolModal && !showOfflineModal) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (activeToolModal) closeToolModal();
+        if (showOfflineModal) setShowOfflineModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeToolModal, showOfflineModal]);
 
   // Learning Modules & CPD Certificate State
   const [moduleSettingFilter, setModuleSettingFilter] = useState('all'); // 'all' | 'pre-hospital' | 'in-patient' | 'community'
@@ -5651,6 +5826,25 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowOfflineModal(true)}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-bold transition border shrink-0 ${
+                offlineCacheStatus === 'ready' || isAppInstalled
+                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                  : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border-slate-200 hover:border-emerald-200'
+              }`}
+              title="Add to Phone Home Screen & Download for Offline Shift Use"
+            >
+              <Smartphone className="w-4 h-4 text-emerald-600" />
+              <span className="hidden lg:inline">
+                {offlineCacheStatus === 'ready' ? 'Offline Ready' : 'Save Offline'}
+              </span>
+              {offlineCacheStatus === 'ready' && (
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              )}
+            </button>
 
             <button
               type="button"
@@ -12167,6 +12361,15 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
+                onClick={() => setShowOfflineModal(true)}
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-900"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Save to Phone &amp; Offline Mode</span>
+              </button>
+              <span className="text-slate-300">•</span>
+              <button
+                type="button"
                 onClick={() => setShowResourcesModal(true)}
                 className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:text-sky-900"
               >
@@ -12252,11 +12455,205 @@ export default function App() {
       </footer>
 
       {/* ==========================================
+          MODAL 00: SAVE TO PHONE HOME SCREEN & OFFLINE SHIFT CACHE
+         ========================================== */}
+      {showOfflineModal && (
+        <div
+          onClick={() => setShowOfflineModal(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg lg:max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+          >
+            <div className="px-6 pt-5 pb-3.5 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Save to Phone &amp; Offline Shift Mode
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Access emergency pathways &amp; tools with zero Wi-Fi or mobile signal
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOfflineModal(false)}
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-6 py-5 overflow-y-auto flex-1 space-y-5">
+              {/* Step 1: Download & Cache Offline Pack */}
+              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <WifiOff className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-sm font-bold text-emerald-950">
+                        1. Download &amp; Cache for Offline Use
+                      </h3>
+                      <p className="text-xs text-emerald-800/90 mt-0.5 leading-relaxed">
+                        Saves all {pathways.length} clinical pathways, {learningModules.length} learning modules, {tubeHardwareList.length} Tube ID guides (with embedded photos), roadside tools &amp; app shell directly onto this device.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {offlineCacheStatus === 'ready' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/90 border border-emerald-200 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>Offline Shift Pack Ready</span>
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {offlineCachedAt ? `Saved ${offlineCachedAt}` : 'Saved on this device'}
+                      {offlineCachedAssetsCount > 0 ? ` • ${offlineCachedAssetsCount} app files` : ''}
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={offlineCacheStatus === 'caching'}
+                  onClick={handleCacheForOffline}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-2xs transition"
+                >
+                  {offlineCacheStatus === 'caching' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Caching Pathways &amp; App Files for Offline Use...</span>
+                    </>
+                  ) : offlineCacheStatus === 'ready' ? (
+                    <>
+                      <RotateCw className="w-4 h-4" />
+                      <span>Refresh Offline Cache Now</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4" />
+                      <span>Download &amp; Cache All Content Offline</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Step 2: Add to Phone Home Screen */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    2. Add to Phone Home Screen (1-Tap App Icon)
+                  </h3>
+                  {isAppInstalled && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                      <Check className="w-3 h-3" />
+                      Installed
+                    </span>
+                  )}
+                </div>
+
+                {deferredInstallPrompt && !isAppInstalled && (
+                  <button
+                    type="button"
+                    onClick={handleTriggerInstallPrompt}
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition"
+                  >
+                    <Download className="w-4 h-4 text-emerald-400" />
+                    <span>Install PaedTraches to Home Screen (1-Tap)</span>
+                  </button>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* iPhone / iPad Safari Instructions */}
+                  <div
+                    className={`p-3.5 rounded-2xl border space-y-2 ${
+                      isIosDevice
+                        ? 'bg-sky-50/70 border-sky-300 ring-2 ring-sky-200/70'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-900">
+                        iPhone / iPad (Safari)
+                      </span>
+                      {isIosDevice && (
+                        <span className="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">
+                          Your Device
+                        </span>
+                      )}
+                    </div>
+                    <ol className="text-xs text-slate-600 space-y-1.5 list-decimal pl-4 leading-relaxed">
+                      <li>
+                        Open <strong>paedtraches.co.uk</strong> in <strong>Safari</strong>.
+                      </li>
+                      <li>
+                        Tap the <strong className="inline-flex items-center gap-0.5">Share <Share className="w-3 h-3 inline" /></strong> button at the bottom of the screen.
+                      </li>
+                      <li>
+                        Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong>, then tap <strong>Add</strong>.
+                      </li>
+                    </ol>
+                  </div>
+
+                  {/* Android Chrome / Edge Instructions */}
+                  <div
+                    className={`p-3.5 rounded-2xl border space-y-2 ${
+                      isAndroidDevice
+                        ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-200/70'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-extrabold text-slate-900">
+                        Android (Chrome / Edge)
+                      </span>
+                      {isAndroidDevice && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                          Your Device
+                        </span>
+                      )}
+                    </div>
+                    <ol className="text-xs text-slate-600 space-y-1.5 list-decimal pl-4 leading-relaxed">
+                      <li>
+                        Tap the <strong>⋮ Menu</strong> button in the top-right corner of Chrome.
+                      </li>
+                      <li>
+                        Tap <strong>&ldquo;Add to Home screen&rdquo;</strong> or <strong>&ldquo;Install app&rdquo;</strong>.
+                      </li>
+                      <li>
+                        Confirm <strong>Install</strong> to place the PaedTraches icon on your home screen.
+                      </li>
+                    </ol>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
+                  <strong>Shift Tip:</strong> Once cached and added to your Home Screen, PaedTraches launches full-screen like a native app and keeps all emergency pathways, calculators, Tube ID photos, and learning modules working even in Airplane Mode, basements, or rural ambulance dead-zones. (External YouTube videos &amp; web links still require internet.)
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==========================================
           MODAL 0A: RECOMMENDED EXTERNAL RESOURCES
          ========================================== */}
       {showResourcesModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+        <div
+          onClick={() => setShowResourcesModal(false)}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+          >
             <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Globe className="w-5 h-5 text-sky-600" />
@@ -12317,8 +12714,15 @@ export default function App() {
           MODAL 0B: COURSE CONTENT FEEDBACK
          ========================================== */}
       {showCourseFeedbackModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          onClick={() => {
+            setShowCourseFeedbackModal(false);
+            setCourseFeedbackSaved(false);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={handleSubmitCourseFeedback}
             className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col"
           >
@@ -12454,8 +12858,15 @@ export default function App() {
           MODAL 0C: WEBSITE ISSUES & GENERAL FEEDBACK
          ========================================== */}
       {showWebsiteFeedbackModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          onClick={() => {
+            setShowWebsiteFeedbackModal(false);
+            setWebsiteFeedbackSaved(false);
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={handleSubmitWebsiteFeedback}
             className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl max-h-[90vh] overflow-hidden flex flex-col"
           >
@@ -12581,8 +12992,14 @@ export default function App() {
           MODAL 1: CLASSIC ROADSIDE TOOLS (SIZER, TUBE ID, TROUBLESHOOT, GO-BAG & FULL A&E PRE-ALERT)
          ========================================== */}
       {activeToolModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg lg:max-w-xl w-full border border-slate-200 shadow-xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div
+          onClick={closeToolModal}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg lg:max-w-xl w-full border border-slate-200 shadow-xl max-h-[90vh] overflow-hidden flex flex-col"
+          >
             <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3.5 shrink-0">
               <div className="flex items-center gap-2.5">
                 {activeToolModal === 'calculator' && (
@@ -12628,7 +13045,7 @@ export default function App() {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveToolModal(null)}
+                onClick={closeToolModal}
                 className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
               >
                 <X className="w-4 h-4" />
@@ -13612,8 +14029,14 @@ export default function App() {
           MODAL 2: CLASSIC FLOWCHART STEP INSPECTOR
          ========================================== */}
       {flowchartInspectNode && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl max-h-[85vh] overflow-hidden flex flex-col">
+        <div
+          onClick={() => setFlowchartInspectNode(null)}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl max-h-[85vh] overflow-hidden flex flex-col"
+          >
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 pt-5 pb-3 shrink-0">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
@@ -13676,8 +14099,14 @@ export default function App() {
           MODAL 3: UK CLINICAL GOVERNANCE, COPYRIGHT, TERMS & PRIVACY HUB
          ========================================== */}
       {showGovernanceModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 shadow-xl space-y-4 max-h-[88vh] overflow-hidden flex flex-col">
+        <div
+          onClick={() => setShowGovernanceModal(false)}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-2xl w-full p-6 border border-slate-200 shadow-xl space-y-4 max-h-[88vh] overflow-hidden flex flex-col"
+          >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
               <div className="flex items-center gap-2">
                 <Scale className="w-5 h-5 text-emerald-600" />
@@ -14035,8 +14464,14 @@ export default function App() {
           MODAL 6: PAEDTRACHES CPD CERTIFICATE GENERATOR (LOCAL ONLY — ZERO PII)
          ========================================== */}
       {showCpdModal && activeModule && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl lg:max-w-2xl w-full border border-slate-200 shadow-2xl max-h-[92vh] overflow-hidden flex flex-col">
+        <div
+          onClick={() => setShowCpdModal(false)}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-xl lg:max-w-2xl w-full border border-slate-200 shadow-2xl max-h-[92vh] overflow-hidden flex flex-col"
+          >
             <div className="flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3 shrink-0">
               <div className="flex items-center gap-2">
                 <Award className="w-5 h-5 text-emerald-600" />
