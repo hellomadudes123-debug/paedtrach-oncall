@@ -1,6 +1,7 @@
 // PaedTraches Offline-First Shift Cache Service Worker
-// Designed for reliable loading on Eduroam, NHS Wi-Fi, ambulances & offline shifts.
-const CACHE_NAME = 'paedtraches-shell-v1';
+// Designed for reliable loading on Eduroam, NHS Wi-Fi, ambulances & zero-signal offline shifts.
+const CACHE_NAME = 'paedtraches-shell-v2';
+const MEDIA_CACHE_NAME = 'paedtraches-media-v1';
 const APP_SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -14,11 +15,12 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  const keepCaches = new Set([CACHE_NAME, MEDIA_CACHE_NAME]);
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(keys.filter((k) => !keepCaches.has(k)).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
@@ -29,7 +31,29 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept cross-origin requests (Firebase, YouTube, NHS guideline links)
+
+  // Cache-first for all images (including cross-origin Firebase Storage / Tube ID photos)
+  // so Tube ID & learning reference photos always render offline without Wi-Fi or mobile data.
+  if (request.destination === 'image') {
+    event.respondWith(
+      caches.open(MEDIA_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((res) => {
+              if (res && (res.ok || res.type === 'opaque')) {
+                cache.put(request, res.clone());
+              }
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // Never intercept non-image cross-origin requests (Firebase Auth/Firestore, YouTube, NHS links)
   // so hospital/university proxies handle them natively without SW interference.
   if (url.origin !== self.location.origin) return;
 

@@ -2498,6 +2498,222 @@ function renderSvgCanvasToolCursor(toolId) {
 }
 
 // ==========================================
+// OFFLINE STORAGE (INDEXEDDB + CACHE API) FOR ZERO-WIFI TUBE ID PHOTOS
+// ==========================================
+const OFFLINE_MEDIA_CACHE = 'paedtraches-media-v1';
+const OFFLINE_IDB_NAME = 'paedtraches_offline_db';
+const OFFLINE_IDB_STORE = 'kv';
+
+function safeLocalSet(key, value) {
+  try {
+    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+  } catch {
+    // Ignore 5MB localStorage cap — IndexedDB mirror handles large photo bundles
+  }
+}
+
+function openOfflineIdb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = indexedDB.open(OFFLINE_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const database = req.result;
+      if (!database.objectStoreNames.contains(OFFLINE_IDB_STORE)) {
+        database.createObjectStore(OFFLINE_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbPutOfflineData(key, value) {
+  try {
+    const database = await openOfflineIdb();
+    return await new Promise((resolve) => {
+      const tx = database.transaction(OFFLINE_IDB_STORE, 'readwrite');
+      tx.objectStore(OFFLINE_IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch {
+    return false;
+  }
+}
+
+async function idbGetOfflineData(key) {
+  try {
+    const database = await openOfflineIdb();
+    return await new Promise((resolve) => {
+      const tx = database.transaction(OFFLINE_IDB_STORE, 'readonly');
+      const req = tx.objectStore(OFFLINE_IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+function collectAppImageUrls(tubeList = [], modList = []) {
+  const urls = new Set();
+  (tubeList || []).forEach((hw) => {
+    if (hw?.imageUrl && typeof hw.imageUrl === 'string' && !hw.imageUrl.startsWith('data:')) {
+      urls.add(hw.imageUrl.trim());
+    }
+  });
+  (modList || []).forEach((mod) => {
+    (mod?.sections || []).forEach((sec) => {
+      if (sec?.imageUrl && typeof sec.imageUrl === 'string' && !sec.imageUrl.startsWith('data:')) {
+        urls.add(sec.imageUrl.trim());
+      }
+      (sec?.media || []).forEach((m) => {
+        if (m?.type === 'image' && m?.url && typeof m.url === 'string' && !m.url.startsWith('data:')) {
+          urls.add(m.url.trim());
+        }
+      });
+    });
+  });
+  return Array.from(urls).filter(Boolean);
+}
+
+async function cacheImageUrlForOffline(url) {
+  if (!url || typeof url !== 'string' || url.startsWith('data:')) return true;
+  let isSameOrigin = false;
+  try {
+    isSameOrigin = new URL(url, window.location.origin).origin === window.location.origin;
+  } catch {
+    isSameOrigin = false;
+  }
+
+  // Same-origin images: cache in both Cache Storage and IndexedDB Blob
+  if (isSameOrigin) {
+    try {
+      const resp = await fetch(url, { cache: 'force-cache' });
+      if (resp && resp.ok) {
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          const cache = await window.caches.open(OFFLINE_MEDIA_CACHE);
+          await cache.put(url, resp.clone());
+        }
+        const blob = await resp.blob();
+        if (blob && blob.size > 0) {
+          await idbPutOfflineData(`img:${url}`, blob);
+        }
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  // Cross-origin images (e.g. Firebase Storage Tube ID photos):
+  // Store directly in Cache Storage via no-cors (zero CORS console errors) so sw.js serves them offline.
+  try {
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      const cache = await window.caches.open(OFFLINE_MEDIA_CACHE);
+      const alreadyCached = await cache.match(url);
+      if (alreadyCached) return true;
+      const opaqueResp = await fetch(url, { mode: 'no-cors' });
+      if (opaqueResp) {
+        await cache.put(url, opaqueResp);
+        return true;
+      }
+    }
+  } catch {
+    // Offline or unreachable right now
+  }
+  return false;
+}
+
+function OfflineImage({ src, alt, className = '' }) {
+  const [resolvedSrc, setResolvedSrc] = useState(src || '');
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrlToRevoke = null;
+    setImgFailed(false);
+
+    if (!src) {
+      setResolvedSrc('');
+      return () => {};
+    }
+
+    if (src.startsWith('data:')) {
+      setResolvedSrc(src);
+      return () => {};
+    }
+
+    setResolvedSrc(src);
+
+    (async () => {
+      try {
+        const cachedBlob = await idbGetOfflineData(`img:${src}`);
+        if (active && cachedBlob instanceof Blob) {
+          objectUrlToRevoke = URL.createObjectURL(cachedBlob);
+          setResolvedSrc(objectUrlToRevoke);
+          return;
+        }
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          const cachedResp = await window.caches.match(src);
+          if (cachedResp && cachedResp.type !== 'opaque') {
+            const blob = await cachedResp.blob();
+            if (active && blob && blob.size > 0) {
+              objectUrlToRevoke = URL.createObjectURL(blob);
+              setResolvedSrc(objectUrlToRevoke);
+              return;
+            }
+          }
+        }
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          cacheImageUrlForOffline(src);
+        }
+      } catch {
+        // Fallback to direct src
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (objectUrlToRevoke) {
+        URL.revokeObjectURL(objectUrlToRevoke);
+      }
+    };
+  }, [src]);
+
+  if (!src) return null;
+
+  if (imgFailed) {
+    return (
+      <div className="p-4 text-center bg-slate-50 text-slate-500 text-[11px] leading-relaxed flex flex-col items-center justify-center gap-1.5 min-h-[96px]">
+        <WifiOff className="w-4 h-4 text-slate-400" />
+        <span>
+          Photo not yet cached for offline use. Reconnect briefly and tap <strong>Save Offline</strong> to download all Tube ID photos.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={resolvedSrc}
+      alt={alt}
+      className={className}
+      onError={() => {
+        if (resolvedSrc !== src) {
+          setResolvedSrc(src);
+        } else {
+          setImgFailed(true);
+        }
+      }}
+    />
+  );
+}
+
+// ==========================================
 // MAIN APPLICATION
 // ==========================================
 
@@ -2511,6 +2727,7 @@ export default function App() {
   const [fbUser, setFbUser] = useState(null);
   const [cloudStatus, setCloudStatus] = useState(db ? 'connecting' : 'offline');
   const [adminAuthError, setAdminAuthError] = useState('');
+  const cloudSyncedRef = useRef(false);
 
   // Persisted Clinical Data
   const [pathways, setPathways] = useState(() => {
@@ -2624,26 +2841,71 @@ export default function App() {
     }
   });
 
+  // Hydrate large photo bundles (Tube ID photos, pathways, modules) from IndexedDB on startup
+  // so offline mobile shifts never lose data even if 5MB localStorage quota was exceeded.
   useEffect(() => {
-    try {
-      localStorage.setItem('pt_pathways_classic_v4', JSON.stringify(pathways));
-      localStorage.setItem('pt_tube_hw_v2', JSON.stringify(tubeHardwareList));
-      localStorage.setItem('pt_modules_rich_v3', JSON.stringify(learningModules));
-      localStorage.setItem('pt_sims_v3', JSON.stringify(procedureSims));
-      localStorage.setItem(
-        'pt_course_fb_v1',
-        JSON.stringify(filterWithinSixMonths(courseFeedbackLogs))
-      );
-      localStorage.setItem(
-        'pt_web_fb_v1',
-        JSON.stringify(filterWithinSixMonths(websiteFeedbackLogs))
-      );
-      localStorage.setItem('pt_ext_res_v1', JSON.stringify(externalResources));
-      localStorage.setItem('pt_site_notices_v1', JSON.stringify(siteNotices));
-      localStorage.setItem('pt_admin_users_v1', JSON.stringify(adminUsers));
-      localStorage.setItem('pt_audit_logs_v1', JSON.stringify(auditLogs.slice(0, 40)));
-    } catch {
-      // ignore storage quota errors
+    let active = true;
+    (async () => {
+      const [idbHw, idbPathways, idbMods, idbSims, idbRes, idbNotices] = await Promise.all([
+        idbGetOfflineData('pt_tube_hw_v2'),
+        idbGetOfflineData('pt_pathways_classic_v4'),
+        idbGetOfflineData('pt_modules_rich_v3'),
+        idbGetOfflineData('pt_sims_v3'),
+        idbGetOfflineData('pt_ext_res_v1'),
+        idbGetOfflineData('pt_site_notices_v1')
+      ]);
+      if (!active || cloudSyncedRef.current) return;
+      if (Array.isArray(idbHw) && idbHw.length > 0) {
+        setTubeHardwareList(idbHw.map(normalizeTubeHardwareItem));
+      }
+      if (isValidClassicPathwayList(idbPathways)) {
+        setPathways(idbPathways);
+      }
+      if (Array.isArray(idbMods) && idbMods.length > 0) {
+        setLearningModules(idbMods.map(normalizeRichLearningModule));
+      }
+      if (Array.isArray(idbSims) && idbSims.length > 0) {
+        setProcedureSims(normalizeProcedureSimList(idbSims));
+      }
+      if (Array.isArray(idbRes)) {
+        setExternalResources(idbRes);
+      }
+      if (idbNotices && typeof idbNotices === 'object') {
+        setSiteNotices({ ...INITIAL_SITE_NOTICES, ...idbNotices });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    // Write each key independently so a single large entry can never block Tube ID photos from saving
+    safeLocalSet('pt_tube_hw_v2', tubeHardwareList);
+    safeLocalSet('pt_pathways_classic_v4', pathways);
+    safeLocalSet('pt_modules_rich_v3', learningModules);
+    safeLocalSet('pt_sims_v3', procedureSims);
+    safeLocalSet('pt_course_fb_v1', filterWithinSixMonths(courseFeedbackLogs));
+    safeLocalSet('pt_web_fb_v1', filterWithinSixMonths(websiteFeedbackLogs));
+    safeLocalSet('pt_ext_res_v1', externalResources);
+    safeLocalSet('pt_site_notices_v1', siteNotices);
+    safeLocalSet('pt_admin_users_v1', adminUsers);
+    safeLocalSet('pt_audit_logs_v1', auditLogs.slice(0, 40));
+
+    // Mirror into IndexedDB (large capacity for offline Tube ID & learning photos)
+    idbPutOfflineData('pt_tube_hw_v2', tubeHardwareList);
+    idbPutOfflineData('pt_pathways_classic_v4', pathways);
+    idbPutOfflineData('pt_modules_rich_v3', learningModules);
+    idbPutOfflineData('pt_sims_v3', procedureSims);
+    idbPutOfflineData('pt_ext_res_v1', externalResources);
+    idbPutOfflineData('pt_site_notices_v1', siteNotices);
+
+    // Automatically pre-cache any external https:// Tube ID & module photos whenever online
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      const externalImgUrls = collectAppImageUrls(tubeHardwareList, learningModules);
+      externalImgUrls.forEach((url) => {
+        cacheImageUrlForOffline(url);
+      });
     }
   }, [
     pathways,
@@ -2780,16 +3042,25 @@ export default function App() {
   const handleCacheForOffline = async () => {
     setOfflineCacheStatus('caching');
     try {
-      localStorage.setItem('pt_pathways_classic_v4', JSON.stringify(pathways));
-      localStorage.setItem('pt_tube_hw_v2', JSON.stringify(tubeHardwareList));
-      localStorage.setItem('pt_modules_rich_v3', JSON.stringify(learningModules));
-      localStorage.setItem('pt_sims_v3', JSON.stringify(procedureSims));
-      localStorage.setItem('pt_ext_res_v1', JSON.stringify(externalResources));
-      localStorage.setItem('pt_site_notices_v1', JSON.stringify(siteNotices));
+      safeLocalSet('pt_tube_hw_v2', tubeHardwareList);
+      safeLocalSet('pt_pathways_classic_v4', pathways);
+      safeLocalSet('pt_modules_rich_v3', learningModules);
+      safeLocalSet('pt_sims_v3', procedureSims);
+      safeLocalSet('pt_ext_res_v1', externalResources);
+      safeLocalSet('pt_site_notices_v1', siteNotices);
+
+      await Promise.all([
+        idbPutOfflineData('pt_tube_hw_v2', tubeHardwareList),
+        idbPutOfflineData('pt_pathways_classic_v4', pathways),
+        idbPutOfflineData('pt_modules_rich_v3', learningModules),
+        idbPutOfflineData('pt_sims_v3', procedureSims),
+        idbPutOfflineData('pt_ext_res_v1', externalResources),
+        idbPutOfflineData('pt_site_notices_v1', siteNotices)
+      ]);
 
       let cachedFiles = 0;
       if (typeof window !== 'undefined' && 'caches' in window) {
-        const cache = await window.caches.open('paedtraches-shell-v1');
+        const cache = await window.caches.open('paedtraches-shell-v2');
         const urlsToCache = new Set(['/', '/index.html', '/manifest.webmanifest', '/icon.svg']);
         document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach((el) => {
           const rawUrl = el.getAttribute('src') || el.getAttribute('href');
@@ -2819,6 +3090,20 @@ export default function App() {
         );
       }
 
+      // Cache all Tube ID & Learning Module photos (embedded data: URIs + external https:// images)
+      const embeddedPhotoCount = tubeHardwareList.filter(
+        (hw) => hw?.imageUrl && hw.imageUrl.startsWith('data:')
+      ).length;
+      const externalImgUrls = collectAppImageUrls(tubeHardwareList, learningModules);
+      let cachedExternalImgs = 0;
+      await Promise.all(
+        externalImgUrls.map(async (imgUrl) => {
+          const ok = await cacheImageUrlForOffline(imgUrl);
+          if (ok) cachedExternalImgs += 1;
+        })
+      );
+      cachedFiles += embeddedPhotoCount + cachedExternalImgs;
+
       if ('serviceWorker' in navigator) {
         try {
           const existingReg = await navigator.serviceWorker.getRegistration();
@@ -2838,7 +3123,7 @@ export default function App() {
         hour: '2-digit',
         minute: '2-digit'
       });
-      localStorage.setItem('pt_offline_cached_at', nowStamp);
+      safeLocalSet('pt_offline_cached_at', nowStamp);
       setOfflineCachedAt(nowStamp);
       setOfflineCachedAssetsCount(cachedFiles);
       setOfflineCacheStatus('ready');
@@ -3403,6 +3688,7 @@ export default function App() {
             // Keep local cache if parse fails
           }
         }
+        cloudSyncedRef.current = true;
         setCloudStatus('synced');
       },
       () => setCloudStatus('offline')
@@ -4371,13 +4657,9 @@ export default function App() {
                       </p>
                     </div>
                   ) : (
-                    <img
+                    <OfflineImage
                       src={img.url}
                       alt={img.title}
-                      loading="lazy"
-                      onError={() =>
-                        setFailedMediaIds((prev) => ({ ...prev, [img.id]: true }))
-                      }
                       className="w-full max-h-72 object-cover"
                     />
                   )}
@@ -13082,7 +13364,7 @@ export default function App() {
                         {hw.imageUrl ? (
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                             <div className="sm:col-span-5 rounded-xl overflow-hidden border border-slate-200 bg-white">
-                              <img src={hw.imageUrl} alt={hw.name} className="w-full h-auto block" />
+                              <OfflineImage src={hw.imageUrl} alt={hw.name} className="w-full h-auto block" />
                             </div>
                             <div className="sm:col-span-7 space-y-2">
                               <div className="p-2.5 rounded-xl bg-white border border-slate-200/70 text-xs">
