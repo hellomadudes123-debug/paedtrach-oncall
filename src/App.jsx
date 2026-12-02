@@ -9749,7 +9749,8 @@ export default function App() {
                     Clinical Admin Sign In
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-500">
-                    Authorised clinical editors only. Sign in with your registered Firebase Admin email &amp; password.
+                    Authorised clinical editors only. 
+                    Sign in with your registered Admin email &amp; password.
                   </p>
                 </div>
               </div>
