@@ -70,6 +70,7 @@ import {
   LogOut,
   Mail,
   MessageSquarePlus,
+  Minus,
   Moon,
   Package,
   Pause,
@@ -13605,7 +13606,9 @@ export default function App() {
                 const formattedRr = formatWithUnit(handoverForm.obsRr, '/min');
                 const formattedHr = formatWithUnit(handoverForm.obsHr, 'bpm');
                 const formattedEtco2 = formatWithUnit(handoverForm.obsEtco2, 'kPa');
-                const formattedCycles = formatWithUnit(handoverForm.cprCycles, 'cycles');
+                const cycleCount = Math.max(0, parseInt(handoverForm.cprCycles, 10) || 0);
+                const formattedCycles =
+                  cycleCount > 0 ? `${cycleCount} ${cycleCount === 1 ? 'cycle' : 'cycles'}` : '';
 
                 const obsList = [
                   formattedSpo2 && `SpO2 ${formattedSpo2}`,
@@ -14031,22 +14034,39 @@ export default function App() {
                                 <span className="text-[11px] font-semibold text-rose-900">
                                   Cycles:
                                 </span>
-                                <div className="relative w-28">
-                                  <input
-                                    type="text"
-                                    value={handoverForm.cprCycles}
-                                    onChange={(e) =>
-                                      setHandoverForm({
-                                        ...handoverForm,
-                                        cprCycles: e.target.value
-                                      })
+                                <div className="inline-flex items-center rounded-xl bg-white border border-rose-200 p-0.5 shadow-2xs">
+                                  <button
+                                    type="button"
+                                    disabled={cycleCount === 0}
+                                    onClick={() =>
+                                      setHandoverForm((prev) => ({
+                                        ...prev,
+                                        cprCycles: String(
+                                          Math.max(0, (parseInt(prev.cprCycles, 10) || 0) - 1)
+                                        )
+                                      }))
                                     }
-                                    placeholder="e.g. 3"
-                                    className="w-full pl-2.5 pr-12 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-slate-900 placeholder:text-slate-400"
-                                  />
-                                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 pointer-events-none">
-                                    cycles
+                                    aria-label="Decrease CPR cycles"
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center text-rose-700 hover:bg-rose-50 active:bg-rose-100 disabled:opacity-35 disabled:hover:bg-transparent transition"
+                                  >
+                                    <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  </button>
+                                  <span className="min-w-[2.25rem] px-1.5 text-center text-xs font-extrabold text-slate-900 tabular-nums select-none">
+                                    {cycleCount}
                                   </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setHandoverForm((prev) => ({
+                                        ...prev,
+                                        cprCycles: String((parseInt(prev.cprCycles, 10) || 0) + 1)
+                                      }))
+                                    }
+                                    aria-label="Increase CPR cycles"
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white transition"
+                                  >
+                                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                                  </button>
                                 </div>
                               </div>
                             )}
