@@ -143,7 +143,7 @@ try {
       );
       secondaryAuth = getAuth(secondaryApp);
     } catch {
-      // Secondary app already initialized during HMR
+      // Secondary app already initialised during HMR
     }
   }
 } catch (err) {
@@ -390,8 +390,8 @@ const INITIAL_SITE_NOTICES = {
 **2. Primacy of Local Trust & JRCALC Guidelines:** This platform reproduces established national principles from the National Tracheostomy Safety Project (NTSP) and Resuscitation Council UK. It does **not** replace clinical judgement, individualised patient Bedhead Signs, or your employing NHS Trust and JRCALC Clinical Practice Guidelines.
 
 **3. Medication & Equipment Verification:** It is the sole responsibility of the attending clinician to verify equipment sizing, suction pressures, and drug dosages prior to administration.`,
-  copyrightBanner: 'Copyright & Intellectual Property Notice — PaedTraches.co.uk:',
-  copyrightText: `**1. Original Content Owned by PaedTraches:** The majority of content on this website—including the custom interactive step-by-step decision engine, original educational module prose, learning objectives, assessment questions, Pre-Alert handover builder, software interface, and PaedTraches branding—is the original copyright of **PaedTraches.co.uk**. Individual healthcare professionals may use and print materials (including CPD certificates) for personal study and non-commercial clinical education.
+  copyrightBanner: 'Copyright & Intellectual Property Notice – PaedTraches.co.uk:',
+  copyrightText: `**1. Original Content Owned by PaedTraches:** The majority of content on this website – including the custom interactive step-by-step decision engine, original educational module prose, learning objectives, assessment questions, Pre-Alert handover builder, software interface, and PaedTraches branding – is the original copyright of **PaedTraches.co.uk**. Individual healthcare professionals may use and print materials (including CPD certificates) for personal study and non-commercial clinical education.
 
 **2. Third-Party Clinical Frameworks & External Materials (Caveat):** Not all referenced frameworks, external media, or linked resources are owned by PaedTraches. Algorithm colour-coding (Green / Red pathways) and foundational airway emergency sequences are adapted from open-access national guidance published by the **National Tracheostomy Safety Project (NTSP)** and **Resuscitation Council UK**.
 
@@ -425,16 +425,16 @@ const INITIAL_AUDIT_LOGS = [
 // ==========================================
 
 const SUCTION_SIZING_TABLE = [
-  { id: '2.5', catFr: '5 Fr', depthCm: '5.5 – 6.0 cm', downsize: '2.0 mm', ageGuide: 'Preterm Infant' },
-  { id: '3.0', catFr: '6 Fr', depthCm: '6.0 – 6.5 cm', downsize: '2.5 mm', ageGuide: 'Neonate (< 3 kg)' },
-  { id: '3.5', catFr: '7 Fr', depthCm: '6.5 – 7.5 cm', downsize: '3.0 mm', ageGuide: '0 – 6 Months' },
-  { id: '4.0', catFr: '8 Fr', depthCm: '7.5 – 8.5 cm', downsize: '3.5 mm', ageGuide: '6 – 18 Months' },
-  { id: '4.5', catFr: '8 – 10 Fr', depthCm: '8.5 – 9.5 cm', downsize: '4.0 mm', ageGuide: '1.5 – 3 Years' },
-  { id: '5.0', catFr: '10 Fr', depthCm: '9.5 – 10.5 cm', downsize: '4.5 mm', ageGuide: '3 – 6 Years' },
-  { id: '5.5', catFr: '10 – 12 Fr', depthCm: '10.5 – 11.5 cm', downsize: '5.0 mm', ageGuide: '6 – 9 Years' },
-  { id: '6.0', catFr: '12 Fr', depthCm: '11.5 – 12.5 cm', downsize: '5.5 mm', ageGuide: '9 – 12 Years' },
-  { id: '6.5', catFr: '12 – 14 Fr', depthCm: '12.5 – 13.5 cm', downsize: '6.0 mm', ageGuide: '12 – 14 Years' },
-  { id: '7.0', catFr: '14 Fr', depthCm: '13.5 – 14.5 cm', downsize: '6.5 mm', ageGuide: 'Adolescent' }
+  { id: '2.5', catFr: '5 Fr', depthCm: '5.5–6.0 cm', downsize: '2.0 mm', ageGuide: 'Preterm Infant' },
+  { id: '3.0', catFr: '6 Fr', depthCm: '6.0–6.5 cm', downsize: '2.5 mm', ageGuide: 'Neonate (< 3 kg)' },
+  { id: '3.5', catFr: '7 Fr', depthCm: '6.5–7.5 cm', downsize: '3.0 mm', ageGuide: '0–6 Months' },
+  { id: '4.0', catFr: '8 Fr', depthCm: '7.5–8.5 cm', downsize: '3.5 mm', ageGuide: '6–18 Months' },
+  { id: '4.5', catFr: '8–10 Fr', depthCm: '8.5–9.5 cm', downsize: '4.0 mm', ageGuide: '1.5–3 Years' },
+  { id: '5.0', catFr: '10 Fr', depthCm: '9.5–10.5 cm', downsize: '4.5 mm', ageGuide: '3–6 Years' },
+  { id: '5.5', catFr: '10–12 Fr', depthCm: '10.5–11.5 cm', downsize: '5.0 mm', ageGuide: '6–9 Years' },
+  { id: '6.0', catFr: '12 Fr', depthCm: '11.5–12.5 cm', downsize: '5.5 mm', ageGuide: '9–12 Years' },
+  { id: '6.5', catFr: '12–14 Fr', depthCm: '12.5–13.5 cm', downsize: '6.0 mm', ageGuide: '12–14 Years' },
+  { id: '7.0', catFr: '14 Fr', depthCm: '13.5–14.5 cm', downsize: '6.5 mm', ageGuide: 'Adolescent' }
 ];
 
 const EMERGENCY_BAG_CHECKLIST = [
@@ -444,7 +444,7 @@ const EMERGENCY_BAG_CHECKLIST = [
   { id: 'eq-4', label: 'Round-ended blunt scissors (for cutting neck ties safely)' },
   { id: 'eq-5', label: 'Water-soluble lubricant sachets' },
   { id: 'eq-6', label: 'Spare Velcro or cotton neck ties' },
-  { id: 'eq-7', label: '10 ml Syringe (if cuffed tube present — sterile water for Bivona TTS)' },
+  { id: 'eq-7', label: '10 ml Syringe (if cuffed tube present – sterile water for Bivona TTS)' },
   { id: 'eq-8', label: 'Paediatric BVM + Neonatal mask (for direct stoma ventilation)' },
   { id: 'eq-9', label: 'Sterile gauze swabs (to occlude stoma for oral ventilation)' }
 ];
@@ -453,7 +453,7 @@ const INITIAL_PATHWAYS = [
   {
     id: 'ntsp-green',
     title: 'Tracheostomy Emergency',
-    subtitle: 'Patent upper airway — mouth & nose connect to lungs',
+    subtitle: 'Patent upper airway – mouth & nose connect to lungs',
     category: 'emergency',
     theme: 'green',
     badge: 'NTSP Green Pathway',
@@ -509,9 +509,9 @@ const INITIAL_PATHWAYS = [
           'Look, listen, and feel for breathing at tube and mouth for 10 seconds'
         ],
         question: 'Is the child breathing with signs of life?',
-        yesLabel: 'Yes — Breathing (Distressed)',
+        yesLabel: 'Yes – Breathing (Distressed)',
         yesId: 'check-patency',
-        noLabel: 'No — Apnoeic or Gasping',
+        noLabel: 'No – Apnoeic or Gasping',
         noId: 'rescue-breaths'
       },
       {
@@ -520,16 +520,16 @@ const INITIAL_PATHWAYS = [
         title: 'Deliver 5 Rescue Breaths',
         subtitle: 'Attempt ventilation directly via the tracheostomy tube hub first.',
         criticalNote:
-          'Attach paediatric BVM to the 15mm tracheostomy connector. If chest does not rise, assess tube patency immediately.',
+          'Attach paediatric BVM to the 15 mm tracheostomy connector. If the chest does not rise, assess tube patency immediately.',
         checklist: [
           'Deliver 5 rescue breaths via the tracheostomy tube',
           'Watch carefully for visible chest rise',
           'Check central pulse and signs of life'
         ],
         question: 'Did the chest rise effectively with rescue breaths?',
-        yesLabel: 'Yes — Chest Rising',
+        yesLabel: 'Yes – Chest Rising',
         yesId: 'start-bls',
-        noLabel: 'No — Blocked or Displaced',
+        noLabel: 'No – Blocked or Displaced',
         noId: 'check-patency'
       },
       {
@@ -545,9 +545,9 @@ const INITIAL_PATHWAYS = [
           'Assess whether the catheter passes smoothly into the trachea'
         ],
         question: 'Does the suction catheter pass easily down the tube?',
-        yesLabel: 'Yes — Tube is Patent',
+        yesLabel: 'Yes – Tube is Patent',
         yesId: 'suction-stabilise',
-        noLabel: 'No — Catheter Will Not Pass',
+        noLabel: 'No – Catheter Will Not Pass',
         noId: 'deflate-cuff'
       },
       {
@@ -564,9 +564,9 @@ const INITIAL_PATHWAYS = [
           'Prepare for hospital transfer with caregiver and spare equipment'
         ],
         question: 'Is the child improving after suctioning?',
-        yesLabel: 'Yes — Stabilising',
+        yesLabel: 'Yes – Stabilising',
         yesId: 'post-care',
-        noLabel: 'No — Deteriorating',
+        noLabel: 'No – Deteriorating',
         noId: 'start-bls'
       },
       {
@@ -582,9 +582,9 @@ const INITIAL_PATHWAYS = [
           'Prepare immediately for tube removal if obstruction persists'
         ],
         question: 'Has deflating the cuff relieved the obstruction?',
-        yesLabel: 'Yes — Breathing Improved',
+        yesLabel: 'Yes – Breathing Improved',
         yesId: 'post-care',
-        noLabel: 'No — Still Obstructed',
+        noLabel: 'No – Still Obstructed',
         noId: 'remove-tube'
       },
       {
@@ -601,9 +601,9 @@ const INITIAL_PATHWAYS = [
           'Reassess breathing at BOTH the stoma and mouth/nose'
         ],
         question: 'Trained to replace tube OR trained caregiver present?',
-        yesLabel: 'Yes — Attempt Tube Change',
+        yesLabel: 'Yes – Attempt Tube Change',
         yesId: 'replace-tube',
-        noLabel: 'No — Emergency Ventilation',
+        noLabel: 'No – Emergency Ventilation',
         noId: 'emergency-oxygenation'
       },
       {
@@ -620,9 +620,9 @@ const INITIAL_PATHWAYS = [
           'Confirm placement with waveform EtCO2, chest rise, and suction catheter pass'
         ],
         question: 'Was the replacement tube successfully placed?',
-        yesLabel: 'Yes — Tube Confirmed',
+        yesLabel: 'Yes – Tube Confirmed',
         yesId: 'post-care',
-        noLabel: 'No — Unable to Replace',
+        noLabel: 'No – Unable to Replace',
         noId: 'emergency-oxygenation'
       },
       {
@@ -639,9 +639,9 @@ const INITIAL_PATHWAYS = [
           'Verify visible chest movement and waveform capnography'
         ],
         question: 'Are there signs of life and heart rate above 60 bpm?',
-        yesLabel: 'Yes — Signs of Life Present',
+        yesLabel: 'Yes – Signs of Life Present',
         yesId: 'post-care',
-        noLabel: 'No — HR < 60 or No Pulse',
+        noLabel: 'No – HR < 60 or No Pulse',
         noId: 'start-bls'
       },
       {
@@ -657,7 +657,7 @@ const INITIAL_PATHWAYS = [
           'Attach defibrillator pads and follow Paediatric ALS guidance',
           'Pass urgent pre-alert to receiving Paediatric Emergency Department'
         ],
-        question: 'Has spontaneous circulation and breathing stabilised?',
+        question: 'Have spontaneous circulation and breathing stabilised?',
         nextId: 'post-care'
       },
       {
@@ -679,7 +679,7 @@ const INITIAL_PATHWAYS = [
   {
     id: 'ntsp-red',
     title: 'Laryngectomy / Stoma-Only Emergency',
-    subtitle: 'No upper airway connection — oxygenate and ventilate via neck stoma only',
+    subtitle: 'No upper airway connection – oxygenate and ventilate via neck stoma only',
     category: 'emergency',
     theme: 'red',
     badge: 'NTSP Red Pathway',
@@ -703,7 +703,7 @@ const INITIAL_PATHWAYS = [
         id: 'red-gov',
         type: 'governance',
         title: 'Confirm Local Guidance & Red Bedhead Sign',
-        subtitle: 'Neck-only breather — mouth and nose do not connect to the lungs.',
+        subtitle: 'Neck-only breather – mouth and nose do not connect to the lungs.',
         criticalNote:
           'Do NOT attempt oral oxygenation or oral intubation unless the patient’s care plan explicitly states otherwise.',
         checklist: [
@@ -728,9 +728,9 @@ const INITIAL_PATHWAYS = [
           'Look, listen, and feel at the neck stoma for 10 seconds'
         ],
         question: 'Does a flexible suction catheter pass easily through the tube?',
-        yesLabel: 'Yes — Catheter Passes',
+        yesLabel: 'Yes – Catheter Passes',
         yesId: 'red-suction',
-        noLabel: 'No — Blocked or Displaced',
+        noLabel: 'No – Blocked or Displaced',
         noId: 'red-remove'
       },
       {
@@ -739,7 +739,7 @@ const INITIAL_PATHWAYS = [
         title: 'Suction & Ventilate via Neck Tube',
         subtitle: 'Tube is patent inside the trachea.',
         criticalNote:
-          'Attach paediatric BVM with 15mm connector directly to the tracheostomy hub if ventilation is needed.',
+          'Attach paediatric BVM with a 15 mm connector directly to the tracheostomy hub if ventilation is needed.',
         checklist: [
           'Suction secretions to clear the airway lumen',
           'If apnoeic, deliver 5 rescue breaths via the tracheostomy tube',
@@ -754,7 +754,7 @@ const INITIAL_PATHWAYS = [
         title: 'Remove Blocked Tube & Ventilate Stoma',
         subtitle: 'Clear the stoma and replace tube or ventilate directly over the neck.',
         criticalNote:
-          'NEVER occlude the stoma in a Red Pathway patient — it is their only airway.',
+          'NEVER occlude the stoma in a Red Pathway patient – it is their only airway.',
         checklist: [
           'Deflate cuff (if present) and remove the blocked/displaced tube immediately',
           'Attempt replacement with same-size or 0.5 mm smaller spare tube',
@@ -829,9 +829,9 @@ const INITIAL_PATHWAYS = [
           'Once patent (or removed), deliver 5 effective breaths via stoma or mouth/nose (with stoma occluded if Green pathway)'
         ],
         question: 'Are there signs of life and heart rate above 60 bpm?',
-        yesLabel: 'Yes — HR > 60 bpm',
+        yesLabel: 'Yes – HR > 60 bpm',
         yesId: 'bls-rosc',
-        noLabel: 'No — HR < 60 or No Pulse',
+        noLabel: 'No – HR < 60 or No Pulse',
         noId: 'bls-compressions'
       },
       {
@@ -892,16 +892,16 @@ const INITIAL_PATHWAYS = [
         title: 'Check Local Guidance & Bedhead Sign',
         subtitle: 'Verify the child’s tube inner diameter (mm) and pre-measured suction depth (cm).',
         criticalNote:
-          'Follow local Ambulance Trust guidelines and utilize trained parent/caregiver expertise whenever available.',
+          'Follow local Ambulance Trust guidelines and utilise trained parent/caregiver expertise whenever available.',
         checklist: [
           'Check Bedhead Sign for exact tube size (mm) and suction depth (cm)',
           'Calculate maximum catheter French size: Tube ID (mm) × 2',
           'Set portable suction pressure to 80–100 mmHg (10–13 kPa) for paediatrics'
         ],
         question: 'Does the child have audible secretions, bubbling, or increased work of breathing?',
-        yesLabel: 'Yes — Perform Suctioning',
+        yesLabel: 'Yes – Perform Suctioning',
         yesId: 'suction-pass',
-        noLabel: 'No — Check Humidification',
+        noLabel: 'No – Check Humidification',
         noId: 'humid-check'
       },
       {
@@ -918,9 +918,9 @@ const INITIAL_PATHWAYS = [
           'Limit total suction pass duration to 5–10 seconds maximum'
         ],
         question: 'Did the secretions clear and breathing improve?',
-        yesLabel: 'Yes — Airway Clear',
+        yesLabel: 'Yes – Airway Clear',
         yesId: 'humid-check',
-        noLabel: 'No — Thick Plugging / Resistance',
+        noLabel: 'No – Thick Plugging / Resistance',
         noId: 'thick-secretions'
       },
       {
@@ -929,7 +929,7 @@ const INITIAL_PATHWAYS = [
         title: 'Manage Thick Secretions or Partial Blockage',
         subtitle: 'Address tenacious mucus plugging before complete tube occlusion occurs.',
         criticalNote:
-          'Do not flush large volumes of saline down a tracheostomy tube. If catheter cannot pass, switch to the Emergency Pathway.',
+          'Do not flush large volumes of saline down a tracheostomy tube. If the catheter cannot pass, switch to the Emergency Pathway.',
         checklist: [
           'Apply nebulised 0.9% Sodium Chloride via tracheostomy mask to loosen plugs',
           'Attempt repeat suction pass with a fresh catheter',
@@ -944,7 +944,7 @@ const INITIAL_PATHWAYS = [
         title: 'Ensure Humidification & Safe Transport',
         subtitle: 'Tracheostomy tubes bypass the nose and mouth, requiring continuous humidification.',
         criticalNote:
-          'Inspect HME filters frequently during ambulance transfer—if wet or clogged with sputum, replace immediately.',
+          'Inspect HME filters frequently during ambulance transfer – if wet or clogged with sputum, replace immediately.',
         checklist: [
           'Fit a clean Heat & Moisture Exchanger (HME / Swedish nose) if self-ventilating on air',
           'Use humidified oxygen or nebuliser mask if administering supplemental oxygen',
@@ -983,9 +983,9 @@ const INITIAL_PATHWAYS = [
           'Ensure the Emergency Tracheostomy Go-Bag is open beside the patient'
         ],
         question: 'Is the child maintaining SpO2 and breathing comfortably without a tube?',
-        yesLabel: 'Yes — Stable Effort',
+        yesLabel: 'Yes – Stable Effort',
         yesId: 'stoma-care',
-        noLabel: 'No — Rising Respiratory Distress',
+        noLabel: 'No – Rising Respiratory Distress',
         noId: 'consider-reinsertion'
       },
       {
@@ -1028,7 +1028,7 @@ const INITIAL_TUBE_HARDWARE_GUIDE = [
     tagColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     imageUrl: '',
     cuffType: 'Uncuffed (No pilot balloon)',
-    innerCannula: 'None (Single-lumen — remove whole tube if blocked)',
+    innerCannula: 'None (Single-lumen – remove whole tube if blocked)',
     keyVisualCue:
       'Rigid white/ivory PVC shaft with soft flexible neck flange and standard 15 mm white hub.',
     emergencyAction:
@@ -1040,7 +1040,7 @@ const INITIAL_TUBE_HARDWARE_GUIDE = [
     tag: 'Sterile-Water Cuff',
     tagColor: 'bg-sky-50 text-sky-700 border-sky-200',
     imageUrl: '',
-    cuffType: 'Silicone cuff — inflated with STERILE WATER (not air)',
+    cuffType: 'Silicone cuff – inflated with STERILE WATER (not air)',
     innerCannula: 'None (Single-lumen)',
     keyVisualCue:
       'Soft wire-reinforced silicone shaft with a clear pilot balloon & white inflation valve.',
@@ -1071,7 +1071,7 @@ const INITIAL_TUBE_HARDWARE_GUIDE = [
     keyVisualCue:
       'Brightly coloured (aqua/purple/clear) low-profile cap attached to the tracheostomy hub.',
     emergencyAction:
-      'TWIST OFF IMMEDIATELY in any breathing difficulty — it blocks exhalation if upper airway swells.'
+      'TWIST OFF IMMEDIATELY in any breathing difficulty – it blocks exhalation if the upper airway swells.'
   },
   {
     id: 'hw-hme-filter',
@@ -1084,7 +1084,7 @@ const INITIAL_TUBE_HARDWARE_GUIDE = [
     keyVisualCue:
       'Lightweight translucent T-shaped or round plastic housing with internal sponge/paper media and oxygen side-port.',
     emergencyAction:
-      'Remove immediately during emergencies — sputum-soaked HME filters act like a solid cork.'
+      'Remove immediately during emergencies – sputum-soaked HME filters act like a solid cork.'
   }
 ];
 
@@ -1173,7 +1173,7 @@ const TROUBLESHOOTING_MATRIX = [
     urgency: 'Non-Critical Check',
     urgencyColor: 'bg-sky-50 text-sky-800 border-sky-200',
     likelyCauses: [
-      'Partial tube displacement upward toward vocal cords',
+      'Partial tube displacement upwards towards vocal cords',
       'Under-inflated or punctured cuff / water evaporation in Bivona TTS cuff',
       'High peak airway pressures during BVM ventilation'
     ],
@@ -1194,7 +1194,7 @@ const TROUBLESHOOTING_MATRIX = [
     ],
     immediateActions: [
       'Clean stoma gently with sterile 0.9% NaCl gauze and pat dry',
-      'Apply clean keyhole dressing (e.g., Metalline / Lyofoam) without obstructing lumen',
+      'Apply clean keyhole dressing (e.g. Metalline / Lyofoam) without obstructing lumen',
       'Flag to community tracheostomy nurse / ENT team for routine silver nitrate or barrier review'
     ]
   }
@@ -1255,7 +1255,7 @@ const createEmptyHandoverForm = () => ({
 const INITIAL_LEARNING_MODULES = [
   {
     id: 'mod-anatomy',
-    title: 'Anatomy: Tracheostomy vs. Laryngectomy',
+    title: 'Anatomy: Tracheostomy vs Laryngectomy',
     duration: '6 min read',
     category: 'Airway Fundamentals',
     settingTags: ['pre-hospital', 'in-patient', 'community'],
@@ -1263,7 +1263,7 @@ const INITIAL_LEARNING_MODULES = [
     facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
     facultyCredentials: 'Consultant Paediatric ENT & Specialist Pre-Hospital Faculty',
     peerReviewedDate: '2026-02-18',
-    coiDisclosure: 'None declared — independent educational resource with zero commercial sponsorship.',
+    coiDisclosure: 'None declared – independent educational resource with zero commercial sponsorship.',
     references: [
       {
         title: 'NTSP Paediatric Tracheostomy Emergency Algorithm (Green & Red)',
@@ -1297,7 +1297,7 @@ const INITIAL_LEARNING_MODULES = [
         ],
         flashcard: {
           front: 'Quick Recall: What does a RED NTSP Bedhead Sign mean for oral BVM ventilation?',
-          back: 'NEVER attempt oral BVM or occlude the neck stoma. The patient has a laryngectomy or isolated neck-only airway — oxygenate and ventilate via the neck stoma ONLY.'
+          back: 'NEVER attempt oral BVM or occlude the neck stoma. The patient has a laryngectomy or isolated neck-only airway – oxygenate and ventilate via the neck stoma ONLY.'
         },
         images: [
           {
@@ -1311,7 +1311,7 @@ const INITIAL_LEARNING_MODULES = [
         videos: [
           {
             id: 'vid-anat-1',
-            title: 'Visual Guide: Dual Airway vs. Stoma-Only Airway',
+            title: 'Visual Guide: Dual Airway vs Stoma-Only Airway',
             duration: '03:45',
             url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
             description:
@@ -1328,7 +1328,7 @@ const INITIAL_LEARNING_MODULES = [
         body: `In almost all children with a tracheostomy, the larynx remains present above the stoma. Even if the child has subglottic stenosis or tracheomalacia, oxygen can usually pass from the mouth and nose into the lungs once a blocked tube is removed.\n\n1. Remove any speaking valve, cap, or HME filter immediately.\n2. Apply high-flow oxygen to both the mouth/nose and the tracheostomy.\n3. If the tube is removed and you ventilate via a face mask, **gently occlude the open neck stoma with sterile gauze** so positive-pressure air does not escape out of the neck.`,
         calloutType: 'warning',
         pearl:
-          'Avoid hyperextending an infant’s neck—keep the head in neutral alignment with a thin shoulder roll so the soft cartilage does not kink.',
+          'Avoid hyperextending an infant’s neck – keep the head in neutral alignment with a thin shoulder roll so the soft cartilage does not kink.',
         miniCase: {
           scenario:
             'Bedside Scenario: You remove a blocked 3.5 mm tube from a 10-month-old on the Green Pathway. A spare tube will not pass, so you begin oral BVM ventilation, but the chest fails to rise and air hisses from the neck.',
@@ -1390,7 +1390,7 @@ const INITIAL_LEARNING_MODULES = [
       {
         q: 'What does a Red Bedhead Sign indicate to attending paramedics?',
         options: [
-          'Oxygenate and ventilate via the neck stoma ONLY — no upper airway route exists',
+          'Oxygenate and ventilate via the neck stoma ONLY – no upper airway route exists',
           'The tracheostomy cuff is filled with sterile water',
           'The child only requires nasal cannula oxygen'
         ],
@@ -1421,7 +1421,7 @@ const INITIAL_LEARNING_MODULES = [
     facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
     facultyCredentials: 'Consultant Paediatric ENT & Specialist Pre-Hospital Faculty',
     peerReviewedDate: '2026-02-18',
-    coiDisclosure: 'None declared — independent educational resource with zero commercial sponsorship.',
+    coiDisclosure: 'None declared – independent educational resource with zero commercial sponsorship.',
     references: [
       {
         title: 'National Tracheostomy Safety Project: Paediatric Bedhead Signs',
@@ -1446,8 +1446,8 @@ const INITIAL_LEARNING_MODULES = [
           'A child’s Emergency Tracheostomy Go-Bag travels everywhere with them and holds a copy of their Bedhead Sign plus spare tubes.',
         comparisonTable: [
           { label: 'Bivona® TTS Silicone Cuff', value: 'Inflate & deflate with STERILE WATER only (never air or saline)' },
-          { label: 'Shiley™ Paediatric Cuff', value: 'PVC air-filled cuff — aspirate air via pilot balloon before removal' },
-          { label: 'Speaking Valve (Passy-Muir)', value: 'One-way valve — MUST deflate cuff fully & strip first in distress' }
+          { label: 'Shiley™ Paediatric Cuff', value: 'PVC air-filled cuff – aspirate air via pilot balloon before removal' },
+          { label: 'Speaking Valve (Passy-Muir)', value: 'One-way valve – MUST deflate cuff fully & strip first in distress' }
         ],
         images: [
           {
@@ -1464,10 +1464,10 @@ const INITIAL_LEARNING_MODULES = [
         id: 'sec-bed-2',
         heading: 'Single-Lumen Paediatric Tubes & Speaking Valves',
         layout: 'stacked',
-        body: `Unlike adult tracheostomy tubes, neonatal and small paediatric tubes (**2.5 mm to 5.0 mm ID**) are almost always **single-lumen tubes without an inner cannula**.\n\n- **Strip All Attachments First:** Many children wear a colourful one-way speaking valve (e.g. Passy-Muir) or an HME filter on the 15 mm hub.\n- **Eliminate Hidden Obstruction:** In any respiratory distress, twist off all attachments down to the bare white 15 mm tracheostomy hub immediately.\n- **Check for Sterile Water Cuffs:** Silicone Bivona TTS cuffs are often inflated with sterile water rather than air—aspirate completely with a syringe before removing a blocked tube.`,
+        body: `Unlike adult tracheostomy tubes, neonatal and small paediatric tubes (**2.5 mm to 5.0 mm ID**) are almost always **single-lumen tubes without an inner cannula**.\n\n- **Strip All Attachments First:** Many children wear a colourful one-way speaking valve (e.g. Passy-Muir) or an HME filter on the 15 mm hub.\n- **Eliminate Hidden Obstruction:** In any respiratory distress, twist off all attachments down to the bare white 15 mm tracheostomy hub immediately.\n- **Check for Sterile Water Cuffs:** Silicone Bivona TTS cuffs are often inflated with sterile water rather than air – aspirate completely with a syringe before removing a blocked tube.`,
         calloutType: 'warning',
         pearl:
-          'A speaking valve is a one-way valve—it lets air in but blocks exhalation through the tube. If the upper airway swells, severe air trapping occurs unless removed.',
+          'A speaking valve is a one-way valve – it lets air in but blocks exhalation through the tube. If the upper airway swells, severe air trapping occurs unless removed.',
         flashcard: {
           front: 'Quick Recall: Why must a Passy-Muir speaking valve be twisted off immediately in respiratory distress?',
           back: 'It is a one-way inspiratory valve. If the child’s upper airway narrows or swells, air enters through the valve but cannot escape, causing rapid air trapping and barotrauma.'
@@ -1522,13 +1522,13 @@ const INITIAL_LEARNING_MODULES = [
       {
         q: 'Do standard 3.5 mm ID paediatric tracheostomy tubes have a removable inner cannula?',
         options: [
-          'No — they are single-lumen tubes to maximise internal diameter',
-          'Yes — all paediatric tubes contain dual inner cannulae',
+          'No – they are single-lumen tubes to maximise internal diameter',
+          'Yes – all paediatric tubes contain dual inner cannulae',
           'Only when a speaking valve is attached'
         ],
         correct: 0,
         explanation:
-          'Small paediatric tubes are single-lumen; if blocked and un-suctionable, the entire tube must be removed.'
+          'Small paediatric tubes are single-lumen; if blocked and unsuctionable, the entire tube must be removed.'
       },
       {
         q: 'If a paediatric Bivona TTS tube has a pilot balloon, what might the cuff be inflated with?',
@@ -1553,7 +1553,7 @@ const INITIAL_LEARNING_MODULES = [
     facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
     facultyCredentials: 'Consultant Paediatric ENT & Specialist Pre-Hospital Faculty',
     peerReviewedDate: '2026-02-18',
-    coiDisclosure: 'None declared — independent educational resource with zero commercial sponsorship.',
+    coiDisclosure: 'None declared – independent educational resource with zero commercial sponsorship.',
     references: [
       {
         title: 'Great Ormond Street Hospital (GOSH): Tracheostomy Suctioning Clinical Guideline',
@@ -1575,15 +1575,15 @@ const INITIAL_LEARNING_MODULES = [
         body: `Double the tracheostomy tube internal diameter (mm) to find the maximum French catheter size.\n\n- **Formula:** Tube ID (mm) × 2 = Catheter Size (Fr). For example, a 4.0 mm tube requires an **8 Fr** catheter.\n- **Pre-Measured Depth:** Only advance the catheter to the child’s documented safe depth (typically 6 to 11 cm) so you do not traumatise the carina or trigger vagal bradycardia.\n- **Time Limit:** Apply suction only while withdrawing for **5 to 10 seconds** maximum.`,
         calloutType: 'warning',
         pearl:
-          'Never use a rigid Yankauer sucker inside a tracheostomy tube—only use flexible, centimetre-graduated suction catheters.',
+          'Never use a rigid Yankauer sucker inside a tracheostomy tube – only use flexible, centimetre-graduated suction catheters.',
         comparisonTable: [
-          { label: '3.0 – 3.5 mm Tube (Infant)', value: '6 – 7 Fr catheter • Safe depth ~6.0 – 7.5 cm • Downsize by 0.5 mm' },
-          { label: '4.0 – 4.5 mm Tube (Toddler)', value: '8 – 10 Fr catheter • Safe depth ~7.5 – 9.5 cm • Downsize by 0.5 mm' },
-          { label: '5.0 – 6.0 mm Tube (Child)', value: '10 – 12 Fr catheter • Safe depth ~9.5 – 12.5 cm • Downsize by 0.5 mm' }
+          { label: '3.0–3.5 mm Tube (Infant)', value: '6–7 Fr catheter • Safe depth ~6.0–7.5 cm • Downsize by 0.5 mm' },
+          { label: '4.0–4.5 mm Tube (Toddler)', value: '8–10 Fr catheter • Safe depth ~7.5–9.5 cm • Downsize by 0.5 mm' },
+          { label: '5.0–6.0 mm Tube (Child)', value: '10–12 Fr catheter • Safe depth ~9.5–12.5 cm • Downsize by 0.5 mm' }
         ],
         flashcard: {
           front: 'Quick Recall: What is the formula for sizing a paediatric suction catheter & maximum suction pass time?',
-          back: 'Tube Inner Diameter (mm) × 2 = French (Fr) catheter size (e.g., 4.0 mm → 8 Fr). Apply suction on withdrawal only for 5–10 seconds maximum.'
+          back: 'Tube Inner Diameter (mm) × 2 = French (Fr) catheter size (e.g. 4.0 mm → 8 Fr). Apply suction on withdrawal only for 5–10 seconds maximum.'
         },
         images: [
           {
@@ -1600,7 +1600,7 @@ const INITIAL_LEARNING_MODULES = [
         id: 'sec-suc-2',
         heading: 'The Obturator Rule During Emergency Tube Replacement',
         layout: 'stacked',
-        body: `When inserting a spare tube, the solid plastic obturator sits inside the tube to guide its curved tip smoothly through the stoma.\n\n1. Lubricate the spare tube with water-soluble gel.\n2. Slide into the stoma following a gentle downward curve.\n3. **Remove the obturator immediately** once the flange reaches the neck skin — the child cannot breathe while the obturator is inside.\n4. If the same-size tube will not slide in easily, do not force it—immediately attempt the **0.5 mm smaller downsize tube**.`,
+        body: `When inserting a spare tube, the solid plastic obturator sits inside the tube to guide its curved tip smoothly through the stoma.\n\n1. Lubricate the spare tube with water-soluble gel.\n2. Slide into the stoma following a gentle downward curve.\n3. **Remove the obturator immediately** once the flange reaches the neck skin – the child cannot breathe while the obturator is inside.\n4. If the same-size tube will not slide in easily, do not force it – immediately attempt the **0.5 mm smaller downsize tube**.`,
         calloutType: 'pearl',
         pearl:
           'Confirm successful tube placement using waveform capnography (EtCO2), bilateral chest rise, and smooth passage of a suction catheter.',
@@ -1669,7 +1669,7 @@ const INITIAL_LEARNING_MODULES = [
     facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
     facultyCredentials: 'Consultant Paediatric ENT & Specialist Pre-Hospital Faculty',
     peerReviewedDate: '2026-02-18',
-    coiDisclosure: 'None declared — independent educational resource with zero commercial sponsorship.',
+    coiDisclosure: 'None declared – independent educational resource with zero commercial sponsorship.',
     references: [
       {
         title: 'NTSP Red Flag Clinical Alerts: Tracheostomy Bleeding & Sentinel Bleed',
@@ -1693,8 +1693,8 @@ const INITIAL_LEARNING_MODULES = [
           'Any >10 mL bright red bleed via or around a tracheostomy must be treated as a potential sentinel bleed until assessed by ENT.',
         comparisonTable: [
           { label: 'Benign Suction Trauma', value: 'Blood-streaked mucus only; stops immediately; well child' },
-          { label: 'Sentinel TIF Bleed', value: '>10 mL bright red blood; may stop spontaneously — URGENT ENT review' },
-          { label: 'Catastrophic TIF', value: 'Massive pulsatile arterial bleeding + tube pulsation — immediate tamponade & theatre' }
+          { label: 'Sentinel TIF Bleed', value: '>10 mL bright red blood; may stop spontaneously – URGENT ENT review' },
+          { label: 'Catastrophic TIF', value: 'Massive pulsatile arterial bleeding + tube pulsation – immediate tamponade & theatre' }
         ],
         flashcard: {
           front: 'Quick Recall: What is the Utley Manoeuvre for catastrophic tracheostomy haemorrhage?',
@@ -1707,7 +1707,7 @@ const INITIAL_LEARNING_MODULES = [
         id: 'sec-tif-2',
         heading: 'Immediate Tamponade: Cuff Hyperinflation & Utley Manoeuvre',
         layout: 'stacked',
-        body: `In catastrophic pulsatile haemorrhage, do **NOT** blindly pull the tube out unless an oral airway is secured.\n\n1. **Over-inflate the cuff** (if cuffed tube in situ) and apply gentle anterior traction to tamponade the bleeding vessel against the sternum.\n2. **Call 2222 / Pre-Alert A&E Resus, ENT, Cardiothoracics & Major Haemorrhage Protocol** immediately.\n3. If exsanguinating haemorrhage continues once orally intubated, insert a gloved finger into the stoma and compress forward against the sternum (**Utley manoeuvre**) continuously all the way to theatre.`,
+        body: `In catastrophic pulsatile haemorrhage, do **NOT** blindly pull the tube out unless an oral airway is secured.\n\n1. **Over-inflate the cuff** (if cuffed tube in situ) and apply gentle anterior traction to tamponade the bleeding vessel against the sternum.\n2. **Call 2222 / Pre-Alert A&E Resus, ENT, Cardiothoracics & Major Haemorrhage Protocol** immediately.\n3. If exsanguinating haemorrhage continues once orally intubated, insert a gloved finger into the stoma and compress forwards against the sternum (**Utley manoeuvre**) continuously all the way to theatre.`,
         calloutType: 'pearl',
         pearl:
           'Pre-alert A&E Resus, ENT, Cardiothoracic Surgery, and activate the Major Haemorrhage Protocol early.',
@@ -1902,7 +1902,7 @@ function downloadPaedTrachesCourseFeedbackExcel(entries = []) {
           <td style="border:1px solid #CBD5E1;padding:8px;text-align:center;mso-number-format:'0';">${qualNum}</td>
           <td style="border:1px solid #CBD5E1;padding:8px;text-align:center;mso-number-format:'0';">${objNum}</td>
           <td style="border:1px solid #CBD5E1;padding:8px;text-align:center;font-weight:bold;background-color:${sc.bg};color:${sc.fg};mso-number-format:'0';">${ovNum}</td>
-          <td style="border:1px solid #CBD5E1;padding:8px;color:#334155;">${escapeHtmlForExcel(e.comments || '—')}</td>
+          <td style="border:1px solid #CBD5E1;padding:8px;color:#334155;">${escapeHtmlForExcel(e.comments || '–')}</td>
         </tr>
       `;
     })
@@ -1929,7 +1929,7 @@ function downloadPaedTrachesCourseFeedbackExcel(entries = []) {
         <table style="border-collapse:collapse;width:100%;">
           <tr>
             <td colspan="7" style="background-color:#059669;color:#FFFFFF;padding:16px 20px;border:1px solid #047857;">
-              <div style="font-size:20px;font-weight:bold;">&#10010; PaedTraches &mdash; Course Evaluation &amp; CPD Feedback Report</div>
+              <div style="font-size:20px;font-weight:bold;">&#10010; PaedTraches &ndash; Course Evaluation &amp; CPD Feedback Report</div>
               <div style="font-size:12px;color:#D1FAE5;margin-top:4px;">Paediatric Tracheostomy Clinical Education &bull; Exported: ${exportDate} &bull; Auto-Retention: Last 6 Months Only</div>
             </td>
           </tr>
@@ -1943,10 +1943,10 @@ function downloadPaedTrachesCourseFeedbackExcel(entries = []) {
           <tr style="background-color:#0F172A;color:#FFFFFF;">
             <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Date</th>
             <th style="border:1px solid #0F172A;padding:10px;text-align:left;">Module / Scope</th>
-            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Relevance (1-5)</th>
-            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Quality (1-5)</th>
-            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Objectives (1-5)</th>
-            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Overall Score (1-5)</th>
+            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Relevance (1–5)</th>
+            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Quality (1–5)</th>
+            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Objectives (1–5)</th>
+            <th style="border:1px solid #0F172A;padding:10px;text-align:center;">Overall Score (1–5)</th>
             <th style="border:1px solid #0F172A;padding:10px;text-align:left;">Comments / Suggestions</th>
           </tr>
           ${rowsHtml}
@@ -1991,7 +1991,7 @@ function downloadPaedTrachesWebsiteFeedbackExcel(entries = []) {
         <table style="border-collapse:collapse;width:100%;">
           <tr>
             <td colspan="4" style="background-color:#0F172A;color:#FFFFFF;padding:16px 20px;border:1px solid #0F172A;">
-              <div style="font-size:20px;font-weight:bold;">&#10010; PaedTraches &mdash; Website Issues &amp; General Feedback Log</div>
+              <div style="font-size:20px;font-weight:bold;">&#10010; PaedTraches &ndash; Website Issues &amp; General Feedback Log</div>
               <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">Exported: ${exportDate} &bull; Total Entries (Last 6 Months): ${cleanEntries.length}</div>
             </td>
           </tr>
@@ -2024,7 +2024,7 @@ const INITIAL_PROCEDURE_SIMS = [
     id: 'sim-cric',
     title: 'Emergency Paediatric Cricothyroidotomy (CICO)',
     badge: 'DAS / ENT Front-of-Neck',
-    subtitle: 'Age-stratified needle (<8–10 yrs) vs. surgical scalpel–bougie–tube (>10 yrs) rescue',
+    subtitle: 'Age-stratified needle (<8–10 yrs) vs surgical scalpel–bougie–tube (>10 yrs) rescue',
     diagramType: 'builtin-neck',
     customDiagramUrl: '',
     supportsAgeSwitch: true,
@@ -2065,7 +2065,7 @@ const INITIAL_PROCEDURE_SIMS = [
         id: 'tool-bougie',
         short: 'Bougie',
         name: 'Paediatric / Frova Bougie',
-        desc: 'Advance gently downward into the incised tracheal lumen to 8–10 cm (stop at hold-up).'
+        desc: 'Advance gently downwards into the incised tracheal lumen to 8–10 cm (stop at hold-up).'
       },
       {
         id: 'tool-tube',
@@ -2082,7 +2082,7 @@ const INITIAL_PROCEDURE_SIMS = [
         instruction:
           'Select Palpate, then press and hold steadily over the thyroid/cricothyroid region to immobilise the mobile paediatric larynx.',
         traineeTip:
-          'In children, the larynx is small and highly mobile—firm stabilisation with your non-dominant hand prevents the trachea rolling laterally.',
+          'In children, the larynx is small and highly mobile – firm stabilisation with your non-dominant hand prevents the trachea rolling laterally.',
         requiredTool: 'tool-hands',
         interactionType: 'hold',
         ageGroups: ['all'],
@@ -2096,7 +2096,7 @@ const INITIAL_PROCEDURE_SIMS = [
         instruction:
           'Select Mark CTM, then trace vertically down the midline from the thyroid cartilage across the cricothyroid membrane to the cricoid ring.',
         traineeTip:
-          'A crisp midline reference prevents lateral drift toward the anterior jugular veins and carotid sheath.',
+          'A crisp midline reference prevents lateral drift towards the anterior jugular veins and carotid sheath.',
         requiredTool: 'tool-marker',
         interactionType: 'draw',
         ageGroups: ['all'],
@@ -2110,9 +2110,9 @@ const INITIAL_PROCEDURE_SIMS = [
         phase: '2. Field Preparation',
         title: 'Chlorhexidine Antiseptic Skin Prep',
         instruction:
-          'Select Prep Skin, then scrub back-and-forth across the anterior neck zone to coat the surgical field.',
+          'Select Prep Skin, then scrub back and forth across the anterior neck zone to coat the surgical field.',
         traineeTip:
-          'In life-threatening CICO, perform a rapid 3-second antiseptic splash/scrub—never delay oxygenation waiting for alcohol prep to dry completely.',
+          'In life-threatening CICO, perform a rapid 3-second antiseptic splash/scrub – never delay oxygenation waiting for alcohol prep to dry completely.',
         requiredTool: 'tool-prep',
         interactionType: 'paint',
         ageGroups: ['all'],
@@ -2126,14 +2126,14 @@ const INITIAL_PROCEDURE_SIMS = [
         instruction:
           'Select Needle CTM, start at the orange entry dot on the cricothyroid membrane, and advance caudally while watching for saline syringe air bubbles.',
         traineeTip:
-          'Stop advancing the needle the instant free air bubbles enter the saline syringe—then slide ONLY the plastic cannula off the needle into the trachea.',
+          'Stop advancing the needle the instant free air bubbles enter the saline syringe – then slide ONLY the plastic cannula off the needle into the trachea.',
         requiredTool: 'tool-needle',
         interactionType: 'advance',
         ageGroups: ['infant', 'child'],
         targetZone: { x: 250, y: 182, r: 24, label: 'Cricothyroid Membrane Entry' },
         dragStart: { x: 250, y: 182 },
         dragEnd: { x: 250, y: 242 },
-        demoHint: 'Drag smoothly from the orange CTM dot downward along the blue tract to the green marker.'
+        demoHint: 'Drag smoothly from the orange CTM dot downwards along the blue tract to the green marker.'
       },
       {
         id: 'cric-5',
@@ -2156,7 +2156,7 @@ const INITIAL_PROCEDURE_SIMS = [
         phase: '4. Airway Securing (>10 yrs)',
         title: 'Advance Paediatric Bougie Into Open Lumen',
         instruction:
-          'Select Bougie, start at the incised CTM window (orange dot), and advance gently downward into the open tracheal lumen to the green depth marker.',
+          'Select Bougie, start at the incised CTM window (orange dot), and advance gently downwards into the open tracheal lumen to the green depth marker.',
         traineeTip:
           'Do not force past gentle hold-up at 8–10 cm. Keep the coudé tip directed anteriorly/caudally along the tracheal rings.',
         requiredTool: 'tool-bougie',
@@ -2234,7 +2234,7 @@ const INITIAL_PROCEDURE_SIMS = [
         targetZone: { x: 175, y: 164, r: 28, label: 'Anterior Neck Flange' },
         dragStart: { x: 165, y: 140 },
         dragEnd: { x: 165, y: 188 },
-        demoHint: 'Trace downward from the orange dot to the green dot at the anterior neck stoma.'
+        demoHint: 'Trace downwards from the orange dot to the green dot at the anterior neck stoma.'
       },
       {
         id: 'tc-2',
@@ -2243,7 +2243,7 @@ const INITIAL_PROCEDURE_SIMS = [
         instruction:
           'Select Suction Stoma and gently sweep across the anterior stoma entrance to clear secretions.',
         traineeTip:
-          'Clearing secretions gives a direct visual view of the tracheal lumen opening so you stay clear of the pre-tracheal plane.',
+          'Clearing secretions gives a direct view of the tracheal lumen opening so you stay clear of the pre-tracheal plane.',
         requiredTool: 'tool-suction',
         interactionType: 'paint',
         ageGroups: ['all'],
@@ -2255,7 +2255,7 @@ const INITIAL_PROCEDURE_SIMS = [
         phase: '2. Tube Insertion',
         title: 'Advance Spare Tube Into True Tracheal Lumen',
         instruction:
-          'Select Insert Tube, start at the anterior stoma (orange dot), and advance into the TRUE tracheal lumen (green dot) — avoiding the red dashed pre-tracheal false passage.',
+          'Select Insert Tube, start at the anterior stoma (orange dot), and advance into the TRUE tracheal lumen (green dot) – avoiding the red dashed pre-tracheal false passage.',
         traineeTip:
           'Never force against resistance! If the same-size tube will not pass smoothly, step down immediately to the 0.5 mm smaller spare tube.',
         requiredTool: 'tool-trache',
@@ -2264,7 +2264,7 @@ const INITIAL_PROCEDURE_SIMS = [
         targetZone: { x: 185, y: 164, r: 24, label: 'Stoma Entry' },
         dragStart: { x: 185, y: 164 },
         dragEnd: { x: 265, y: 245 },
-        demoHint: 'Slide smoothly from the orange stoma dot posteriorly and downward into the blue tracheal lumen.'
+        demoHint: 'Slide smoothly from the orange stoma dot posteriorly and downwards into the blue tracheal lumen.'
       },
       {
         id: 'tc-4',
@@ -2508,7 +2508,7 @@ function safeLocalSet(key, value) {
   try {
     localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
   } catch {
-    // Ignore 5MB localStorage cap — IndexedDB mirror handles large photo bundles
+    // Ignore 5MB localStorage cap – IndexedDB mirror handles large photo bundles
   }
 }
 
@@ -3171,7 +3171,7 @@ export default function App() {
     }
   });
 
-  // CPD Certificate & Reflective Practice Journal State (Local Only — Zero PII in Cloud)
+  // CPD Certificate & Reflective Practice Journal State (Local Only – Zero PII in Cloud)
   const [cpdClinicianName, setCpdClinicianName] = useState('');
   const [cpdRegNumber, setCpdRegNumber] = useState('');
   const [cpdKeyPointsLearned, setCpdKeyPointsLearned] = useState('');
@@ -3843,7 +3843,7 @@ export default function App() {
           text: `✓ Step ${safeIdx + 1} completed! ${
             safeIdx < visibleSimSteps.length - 1
               ? 'Tap Next to continue.'
-              : 'All procedure steps completed — SpO2 & EtCO2 restored!'
+              : 'All procedure steps completed – SpO2 & EtCO2 restored!'
           }`
         });
       }
@@ -4511,7 +4511,7 @@ export default function App() {
       printWin.document.write(`<!DOCTYPE html>
 <html>
   <head>
-    <title>PaedTraches.co.uk — CPD Certificate</title>
+    <title>PaedTraches.co.uk – CPD Certificate</title>
     <style>
       @page { size: landscape; margin: 10mm; }
       body { margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; }
@@ -4567,7 +4567,7 @@ export default function App() {
     printWin.document.write(`<!DOCTYPE html>
 <html>
   <head>
-    <title>PaedTraches.co.uk — Pocket Reference: ${mod.title}</title>
+    <title>PaedTraches.co.uk – Pocket Reference: ${mod.title}</title>
     <style>
       @page { size: portrait; margin: 14mm; }
       body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; }
@@ -4593,7 +4593,7 @@ export default function App() {
     }
     ${sectionsHtml}
     <div style="font-size:10.5px;color:#64748b;margin-top:12px;">
-      PaedTraches.co.uk Clinical Reference Aid — Follow local NHS Trust & JRCALC guidelines. Peer reviewed ${mod.peerReviewedDate || siteNotices.lastReviewed}.
+      PaedTraches.co.uk Clinical Reference Aid – Follow local NHS Trust & JRCALC guidelines. Peer reviewed ${mod.peerReviewedDate || siteNotices.lastReviewed}.
     </div>
     <script>setTimeout(function(){ window.print(); }, 250);</script>
   </body>
@@ -4868,7 +4868,7 @@ export default function App() {
                 <span>
                   {isCardFlipped
                     ? 'Active Recall Answer (Tap to Flip Back)'
-                    : 'Active Recall Check — Tap to Flip Card'}
+                    : 'Active Recall Check – Tap to Flip Card'}
                 </span>
               </span>
             </div>
@@ -5319,7 +5319,7 @@ export default function App() {
       facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
       facultyCredentials: 'Consultant Paediatric ENT & Specialist Pre-Hospital Faculty',
       peerReviewedDate: new Date().toISOString().slice(0, 10),
-      coiDisclosure: 'None declared — independent educational resource.',
+      coiDisclosure: 'None declared – independent educational resource.',
       references: [],
       summary: newModuleForm.summary.trim() || 'Educational module for paediatric tracheostomy care.',
       learningObjectives: [
@@ -7537,10 +7537,10 @@ export default function App() {
                                       >
                                         <span>
                                           {passed100
-                                            ? `✓ Score: ${correctCount}/${totalQuestions} (100%) — CPD Certificate unlocked!`
+                                            ? `✓ Score: ${correctCount}/${totalQuestions} (100%) – CPD Certificate unlocked!`
                                             : `Score: ${correctCount}/${totalQuestions} (${Math.round(
                                                 (correctCount / totalQuestions) * 100
-                                              )}%) — 100% is required to unlock your CPD Certificate.`}
+                                              )}%) – 100% is required to unlock your CPD Certificate.`}
                                         </span>
                                       </div>
                                     )}
@@ -7702,7 +7702,7 @@ export default function App() {
                         Learning Modules
                       </h1>
                       <p className="text-sm sm:text-base text-slate-500">
-                        Filter modules by clinical setting — complete learning objectives, comparison tables, videos, mini-cases, and 100% quiz for your CPD certificate.
+                        Filter modules by clinical setting – complete learning objectives, comparison tables, videos, mini-cases, and 100% quiz for your CPD certificate.
                       </p>
                     </div>
                   </div>
@@ -7813,7 +7813,7 @@ export default function App() {
                   </li>
                   <li>
                     <strong>Guidelines Evolve:</strong> Every effort is made to ensure anatomical
-                    and procedural steps are as accurate as possible, however national and local
+                    and procedural steps are as accurate as possible; however, national and local
                     guidelines may change over time.
                   </li>
                   <li>
@@ -7917,10 +7917,10 @@ export default function App() {
                     id: 'comp-cric-6',
                     title: 'Mid-Procedure Complication: Bougie Hold-Up',
                     scenario:
-                      'As you advance the paediatric bougie downward into the incised trachea, you feel a smooth stop around 9 cm. What should you do next?',
+                      'As you advance the paediatric bougie downwards into the incised trachea, you feel a smooth stop around 9 cm. What should you do next?',
                     options: [
                       'Force the bougie further until it passes freely',
-                      'Do NOT force it — maintain position at 8–10 cm (tracheal/carinal hold-up) and gently railroad the lubricated cuffed tube over it'
+                      'Do NOT force it – maintain position at 8–10 cm (tracheal/carinal hold-up) and gently railroad the lubricated cuffed tube over it'
                     ],
                     correctIndex: 1,
                     rationale:
@@ -7933,7 +7933,7 @@ export default function App() {
                       'The lubricated same-size spare tracheostomy tube meets firm resistance halfway into the stoma. What is your immediate action?',
                     options: [
                       'Apply steady downward pressure until the neck flange sits flush',
-                      'Stop and withdraw immediately — switch to the 0.5 mm smaller downsize spare tube to avoid creating a false passage'
+                      'Stop and withdraw immediately – switch to the 0.5 mm smaller downsize spare tube to avoid creating a false passage'
                     ],
                     correctIndex: 1,
                     rationale:
@@ -7968,7 +7968,7 @@ export default function App() {
                     text: `✓ Step ${safeStepIndex + 1} completed! ${
                       safeStepIndex < visibleSimSteps.length - 1
                         ? 'Tap Next to continue.'
-                        : 'All procedure steps completed — SpO2 & EtCO2 restored!'
+                        : 'All procedure steps completed – SpO2 & EtCO2 restored!'
                     }`
                   });
                 };
@@ -8188,7 +8188,7 @@ export default function App() {
                       setSimMistakesCount((c) => c + 1);
                       setSimFeedbackBanner({
                         type: 'warn',
-                        text: `Press and scrub back-and-forth inside ${tz.label} to coat the surgical field.`
+                        text: `Press and scrub back and forth inside ${tz.label} to coat the surgical field.`
                       });
                       return;
                     }
@@ -8280,7 +8280,7 @@ export default function App() {
                       setSimDragActive(false);
                       setSimFeedbackBanner({
                         type: 'warn',
-                        text: `Slipped off ${tz.label} — press and hold steady until 100%.`
+                        text: `Slipped off ${tz.label} – press and hold steady until 100%.`
                       });
                     }
                     return;
@@ -9799,7 +9799,7 @@ export default function App() {
                       );
                     } else if (code === 'auth/network-request-failed') {
                       setAdminAuthError(
-                        'Network error — check your internet connection or try off restricted Wi-Fi.'
+                        'Network error – check your internet connection or try off restricted Wi-Fi.'
                       );
                     } else {
                       setAdminAuthError(
@@ -10161,7 +10161,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewNodeForm({ ...newNodeForm, title: e.target.value })
                         }
-                        placeholder="e.g., Assess Tracheostomy Tube Patency"
+                        placeholder="e.g. Assess Tracheostomy Tube Patency"
                         className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
                       />
                     </div>
@@ -10176,7 +10176,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewNodeForm({ ...newNodeForm, subtitle: e.target.value })
                         }
-                        placeholder="e.g., Pass a flexible suction catheter to rule out blockage"
+                        placeholder="e.g. Pass a flexible suction catheter to rule out blockage"
                         className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
                       />
                     </div>
@@ -10206,7 +10206,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewNodeForm({ ...newNodeForm, criticalNote: e.target.value })
                         }
-                        placeholder="e.g., Never use a rigid Yankauer sucker inside the tube"
+                        placeholder="e.g. Never use a rigid Yankauer sucker inside the tube"
                         className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
                       />
                     </div>
@@ -10221,7 +10221,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewNodeForm({ ...newNodeForm, question: e.target.value })
                         }
-                        placeholder="Question at bottom of card (e.g., Does the suction catheter pass easily?)"
+                        placeholder="Question at bottom of card (e.g. Does the suction catheter pass easily?)"
                         className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm text-slate-900"
                       />
 
@@ -10246,7 +10246,7 @@ export default function App() {
                             }
                             className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                           >
-                            <option value="">— None —</option>
+                            <option value="">– None –</option>
                             {adminPathway.nodes.map((n) => (
                               <option key={n.id} value={n.id}>
                                 {cleanStepTitle(n.title)}
@@ -10275,7 +10275,7 @@ export default function App() {
                             }
                             className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                           >
-                            <option value="">— None —</option>
+                            <option value="">– None –</option>
                             {adminPathway.nodes.map((n) => (
                               <option key={n.id} value={n.id}>
                                 {cleanStepTitle(n.title)}
@@ -10296,7 +10296,7 @@ export default function App() {
                           }
                           className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-900"
                         >
-                          <option value="">— End of Pathway —</option>
+                          <option value="">– End of Pathway –</option>
                           {adminPathway.nodes.map((n) => (
                             <option key={n.id} value={n.id}>
                               {cleanStepTitle(n.title)}
@@ -10373,14 +10373,14 @@ export default function App() {
                       required
                       value={newRefDraft.title}
                       onChange={(e) => setNewRefDraft({ ...newRefDraft, title: e.target.value })}
-                      placeholder="Guideline Title (e.g., NICE NG143 Paediatric Airway)"
+                      placeholder="Guideline Title (e.g. NICE NG143 Paediatric Airway)"
                       className="sm:col-span-4 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                     />
                     <input
                       type="text"
                       value={newRefDraft.source}
                       onChange={(e) => setNewRefDraft({ ...newRefDraft, source: e.target.value })}
-                      placeholder="Organisation (e.g., NICE / NTSP)"
+                      placeholder="Organisation (e.g. NICE / NTSP)"
                       className="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                     />
                     <input
@@ -10510,7 +10510,7 @@ export default function App() {
                         onChange={(e) =>
                           handleUpdateModuleMeta('targetAudience', e.target.value)
                         }
-                        placeholder="e.g., ENT Trainees, Anaesthetists, Paediatricians & Paramedics"
+                        placeholder="e.g. ENT Trainees, Anaesthetists, Paediatricians & Paramedics"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900"
                       />
                     </div>
@@ -10527,7 +10527,7 @@ export default function App() {
                         onChange={(e) =>
                           handleUpdateModuleMeta('facultyName', e.target.value)
                         }
-                        placeholder="e.g., Paediatric Airway Education Group"
+                        placeholder="e.g. Paediatric Airway Education Group"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
                       />
                     </div>
@@ -10541,7 +10541,7 @@ export default function App() {
                         onChange={(e) =>
                           handleUpdateModuleMeta('facultyCredentials', e.target.value)
                         }
-                        placeholder="e.g., Consultant ENT & Specialist Paramedic"
+                        placeholder="e.g. Consultant ENT & Specialist Paramedic"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900"
                       />
                     </div>
@@ -10593,7 +10593,7 @@ export default function App() {
                     <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5 text-emerald-600" />
                       <span>
-                        Module Learning Objectives ({(adminModule.learningObjectives || []).length} — Min. 2 required for ENT UK CPD)
+                        Module Learning Objectives ({(adminModule.learningObjectives || []).length} – Min. 2 required for ENT UK CPD)
                       </span>
                     </div>
 
@@ -10622,7 +10622,7 @@ export default function App() {
                         type="text"
                         value={newObjectiveDraft}
                         onChange={(e) => setNewObjectiveDraft(e.target.value)}
-                        placeholder="Add measurable learning objective (e.g., Demonstrate safe stoma occlusion during oral BVM...)"
+                        placeholder="Add measurable learning objective (e.g. Demonstrate safe stoma occlusion during oral BVM...)"
                         className="w-full px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs"
                       />
                       <button
@@ -10775,7 +10775,7 @@ export default function App() {
                               onChange={(e) =>
                                 setSectionForm({ ...sectionForm, heading: e.target.value })
                               }
-                              placeholder="e.g., Green Pathway: Tracheostomy Anatomy"
+                              placeholder="e.g. Green Pathway: Tracheostomy Anatomy"
                               className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
                             />
                           </div>
@@ -10898,7 +10898,7 @@ export default function App() {
                                   label: e.target.value
                                 })
                               }
-                              placeholder="Row Label (e.g., Cuff Type)"
+                              placeholder="Row Label (e.g. Cuff Type)"
                               className="sm:col-span-4 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
                             />
                             <input
@@ -10910,7 +10910,7 @@ export default function App() {
                                   value: e.target.value
                                 })
                               }
-                              placeholder="Details (e.g., Sterile water for Bivona TTS)"
+                              placeholder="Details (e.g. Sterile water for Bivona TTS)"
                               className="sm:col-span-6 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
                             />
                             <button
@@ -10954,7 +10954,7 @@ export default function App() {
                               onChange={(e) =>
                                 setSectionForm({ ...sectionForm, pearl: e.target.value })
                               }
-                              placeholder="e.g., Always check the NTSP Bedhead Sign on arrival."
+                              placeholder="e.g. Always check the NTSP Bedhead Sign on arrival."
                               className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900"
                             />
                           </div>
@@ -10994,7 +10994,7 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* On-Call Clinical Mini-Case Scenario (Lives Inside Module Section — Not Quiz) */}
+                        {/* On-Call Clinical Mini-Case Scenario (Lives Inside Module Section – Not Quiz) */}
                         <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2.5">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
@@ -11255,7 +11255,7 @@ export default function App() {
                               onChange={(e) =>
                                 setNewVideoDraft({ ...newVideoDraft, duration: e.target.value })
                               }
-                              placeholder="Duration (e.g., 04:15)"
+                              placeholder="Duration (e.g. 04:15)"
                               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
                             />
                             <div className="flex gap-1.5">
@@ -11481,7 +11481,7 @@ export default function App() {
                   </div>
                   <input
                     type="text"
-                    placeholder="Cuff / Valve Type (e.g. Silicone cuff — STERILE WATER)"
+                    placeholder="Cuff / Valve Type (e.g. Silicone cuff – STERILE WATER)"
                     value={tubeForm.cuffType}
                     onChange={(e) => setTubeForm({ ...tubeForm, cuffType: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
@@ -12554,7 +12554,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewAdminForm({ ...newAdminForm, name: e.target.value })
                         }
-                        placeholder="e.g., Sarah Jenkins (Specialist Paramedic)"
+                        placeholder="e.g. Sarah Jenkins (Specialist Paramedic)"
                         className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
                       />
                     </div>
@@ -12570,7 +12570,7 @@ export default function App() {
                         onChange={(e) =>
                           setNewAdminForm({ ...newAdminForm, email: e.target.value })
                         }
-                        placeholder="e.g., s.jenkins@nhs.net"
+                        placeholder="e.g. s.jenkins@nhs.net"
                         className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
                       />
                     </div>
@@ -12637,7 +12637,7 @@ export default function App() {
         <div className="max-w-[1440px] 2xl:max-w-[1600px] mx-auto flex flex-col gap-3 text-xs text-slate-500">
           <div className="flex flex-col md:flex-row items-center justify-between gap-2">
             <span className="text-center md:text-left">
-              © {new Date().getFullYear()} <strong>PaedTraches.co.uk</strong> ({siteNotices.version}) — {siteNotices.footerNotice}
+              © {new Date().getFullYear()} <strong>PaedTraches.co.uk</strong> ({siteNotices.version}) – {siteNotices.footerNotice}
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-center md:justify-between gap-3 pt-2 border-t border-slate-100">
@@ -12917,7 +12917,7 @@ export default function App() {
                 </div>
 
                 <p className="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
-                  <strong>Shift Tip:</strong> Once cached and added to your Home Screen, PaedTraches launches full-screen like a native app and keeps all emergency pathways, calculators, Tube ID photos, and learning modules working even in Airplane Mode, basements, or rural ambulance dead-zones. (External YouTube videos &amp; web links still require internet.)
+                  <strong>Shift Tip:</strong> Once cached and added to your Home Screen, PaedTraches launches full-screen like a native app and keeps all emergency pathways, calculators, Tube ID photos, and learning modules working even in Aeroplane Mode, basements, or rural ambulance dead-zones. (External YouTube videos &amp; web links still require internet.)
                 </p>
               </div>
             </div>
@@ -13173,7 +13173,7 @@ export default function App() {
             {websiteFeedbackSaved ? (
               <div className="py-6 text-center space-y-2">
                 <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
-                <div className="text-sm font-bold text-slate-900">Report received — thank you!</div>
+                <div className="text-sm font-bold text-slate-900">Report received – thank you!</div>
                 <p className="text-xs text-slate-500">
                   Logged separately from course evaluations on {new Date().toISOString().slice(0, 10)}.
                 </p>
@@ -13629,7 +13629,7 @@ export default function App() {
                   const doseText = doseVal
                     ? `${doseVal} ${Number(doseVal) === 1 ? 'dose' : 'doses'}`
                     : '1 dose';
-                  return `${d.label} — ${doseText}`;
+                  return `${d.label} – ${doseText}`;
                 });
 
                 const travellingList = [
@@ -13710,7 +13710,7 @@ export default function App() {
                           onChange={(e) =>
                             setHandoverForm({ ...handoverForm, childAge: e.target.value })
                           }
-                          placeholder="e.g., 18 months"
+                          placeholder="e.g. 18 months"
                           className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400"
                         />
                       </div>
@@ -13725,7 +13725,7 @@ export default function App() {
                             onChange={(e) =>
                               setHandoverForm({ ...handoverForm, tubeId: e.target.value })
                             }
-                            placeholder="e.g., 4.0"
+                            placeholder="e.g. 4.0"
                             className="w-full pl-3 pr-10 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">
@@ -13744,7 +13744,7 @@ export default function App() {
                             onChange={(e) =>
                               setHandoverForm({ ...handoverForm, suctionDepth: e.target.value })
                             }
-                            placeholder="e.g., 8.0"
+                            placeholder="e.g. 8.0"
                             className="w-full pl-3 pr-10 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">
@@ -13764,7 +13764,7 @@ export default function App() {
                         onChange={(e) =>
                           setHandoverForm({ ...handoverForm, airwayEvent: e.target.value })
                         }
-                        placeholder="e.g., Suspected mucus plug with acute desaturation"
+                        placeholder="e.g. Suspected mucus plug with acute desaturation"
                         className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400"
                       />
                     </div>
@@ -13817,7 +13817,7 @@ export default function App() {
                         onChange={(e) =>
                           setHandoverForm({ ...handoverForm, otherIntervention: e.target.value })
                         }
-                        placeholder="Other intervention (optional, e.g., Nebulised 0.9% NaCl)"
+                        placeholder="Other intervention (optional, e.g. Nebulised 0.9% NaCl)"
                         className="w-full px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400"
                       />
                     </div>
@@ -14041,7 +14041,7 @@ export default function App() {
                                         cprCycles: e.target.value
                                       })
                                     }
-                                    placeholder="e.g., 3"
+                                    placeholder="e.g. 3"
                                     className="w-full pl-2.5 pr-12 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-slate-900 placeholder:text-slate-400"
                                   />
                                   <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 pointer-events-none">
@@ -14165,7 +14165,7 @@ export default function App() {
                               Approx Age
                             </div>
                             <div className="font-bold text-slate-900 mt-0.5">
-                              {handoverForm.childAge.trim() || '—'}
+                              {handoverForm.childAge.trim() || '–'}
                             </div>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white border border-slate-200/80">
@@ -14173,7 +14173,7 @@ export default function App() {
                               Tube Size
                             </div>
                             <div className="font-bold text-slate-900 mt-0.5">
-                              {formattedTube || '—'}
+                              {formattedTube || '–'}
                             </div>
                           </div>
                           <div className="p-2.5 rounded-xl bg-white border border-slate-200/80">
@@ -14181,7 +14181,7 @@ export default function App() {
                               Suction Depth
                             </div>
                             <div className="font-bold text-slate-900 mt-0.5">
-                              {formattedDepth || '—'}
+                              {formattedDepth || '–'}
                             </div>
                           </div>
                         </div>
@@ -14542,7 +14542,7 @@ export default function App() {
                 required
                 value={newPathwayForm.title}
                 onChange={(e) => setNewPathwayForm({ ...newPathwayForm, title: e.target.value })}
-                placeholder="e.g., Tracheostomy Bleeding / Haemorrhage"
+                placeholder="e.g. Tracheostomy Bleeding / Haemorrhage"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
               />
             </div>
@@ -14554,7 +14554,7 @@ export default function App() {
                 type="text"
                 value={newPathwayForm.subtitle}
                 onChange={(e) => setNewPathwayForm({ ...newPathwayForm, subtitle: e.target.value })}
-                placeholder="e.g., Assessment and management of stomal or tracheal bleeding"
+                placeholder="e.g. Assessment and management of stomal or tracheal bleeding"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
               />
             </div>
@@ -14597,7 +14597,7 @@ export default function App() {
                 type="text"
                 value={newPathwayForm.badge}
                 onChange={(e) => setNewPathwayForm({ ...newPathwayForm, badge: e.target.value })}
-                placeholder="e.g., Routine & Secondary Care"
+                placeholder="e.g. Routine & Secondary Care"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
               />
             </div>
@@ -14648,7 +14648,7 @@ export default function App() {
                 required
                 value={newModuleForm.title}
                 onChange={(e) => setNewModuleForm({ ...newModuleForm, title: e.target.value })}
-                placeholder="e.g., Humidification & Nebuliser Therapy"
+                placeholder="e.g. Humidification & Nebuliser Therapy"
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm"
               />
             </div>
@@ -14744,7 +14744,7 @@ export default function App() {
       )}
 
       {/* ==========================================
-          MODAL 6: PAEDTRACHES CPD CERTIFICATE GENERATOR (LOCAL ONLY — ZERO PII)
+          MODAL 6: PAEDTRACHES CPD CERTIFICATE GENERATOR (LOCAL ONLY – ZERO PII)
          ========================================== */}
       {showCpdModal && activeModule && (
         <div
@@ -14785,7 +14785,7 @@ export default function App() {
                   type="text"
                   value={cpdClinicianName}
                   onChange={(e) => setCpdClinicianName(e.target.value)}
-                  placeholder="e.g., Alex Morgan"
+                  placeholder="e.g. Alex Morgan"
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
                 />
               </div>
@@ -14797,7 +14797,7 @@ export default function App() {
                   type="text"
                   value={cpdRegNumber}
                   onChange={(e) => setCpdRegNumber(e.target.value)}
-                  placeholder="e.g., PA12345 / GMC / NMC"
+                  placeholder="e.g. PA12345 / GMC / NMC"
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
                 />
               </div>
@@ -14812,7 +14812,7 @@ export default function App() {
                   rows={2}
                   value={cpdKeyPointsLearned}
                   onChange={(e) => setCpdKeyPointsLearned(e.target.value)}
-                  placeholder="e.g., NTSP Green vs Red oxygenation routes and removing speaking valves first..."
+                  placeholder="e.g. NTSP Green vs Red oxygenation routes and removing speaking valves first..."
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                 />
               </div>
@@ -14824,7 +14824,7 @@ export default function App() {
                   rows={2}
                   value={cpdPracticeChange}
                   onChange={(e) => setCpdPracticeChange(e.target.value)}
-                  placeholder="e.g., Check Bedhead Sign within 15s and size suction catheters using ID × 2..."
+                  placeholder="e.g. Check Bedhead Sign within 15s and size suction catheters using ID × 2..."
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
                 />
               </div>
