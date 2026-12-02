@@ -6284,7 +6284,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveToolModal('checklist')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition"
                 >
                   <ClipboardCheck className="w-4 h-4 text-sky-600" />
                   <span>Go-Bag Check</span>
@@ -6292,7 +6292,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveToolModal('handover')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-semibold transition"
                 >
                   <Radio className="w-4 h-4 text-amber-600" />
                   <span>A&amp;E Pre-Alert</span>
