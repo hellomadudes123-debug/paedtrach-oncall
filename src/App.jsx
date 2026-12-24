@@ -1755,8 +1755,7 @@ const INITIAL_LEARNING_MODULES = [
   }
 ];
 
-const MODULE_SETTING_FILTERS = [
-  { id: 'all', label: 'All Modules' },
+const INITIAL_MODULE_CATEGORIES = [
   { id: 'pre-hospital', label: 'Pre-Hospital Emergencies' },
   { id: 'in-patient', label: 'In-Patient' },
   { id: 'community', label: 'Non-Emergent Community Care' }
@@ -2313,7 +2312,6 @@ const normalizeProcedureSimList = (list) => {
       };
     });
 
-    // Ensure all age-stratified built-in steps exist for sim-cric
     if (sim.id === 'sim-cric') {
       const hasAllBuiltinIds = (defSim.steps || []).every((ds) =>
         normalizedSteps.some((ns) => ns.id === ds.id)
@@ -2404,9 +2402,6 @@ function renderSimToolGlyph(toolId, className = 'w-4 h-4') {
   return <Wrench className={className} />;
 }
 
-/**
- * Sleek, precision vector tool cursor anchored directly at (0, 0) contact tip.
- */
 function renderSvgCanvasToolCursor(toolId) {
   if (toolId === 'tool-hands') {
     return (
@@ -2590,7 +2585,6 @@ async function cacheImageUrlForOffline(url) {
     isSameOrigin = false;
   }
 
-  // Same-origin images: cache in both Cache Storage and IndexedDB Blob
   if (isSameOrigin) {
     try {
       const resp = await fetch(url, { cache: 'force-cache' });
@@ -2610,8 +2604,6 @@ async function cacheImageUrlForOffline(url) {
     }
   }
 
-  // Cross-origin images (e.g. Firebase Storage Tube ID photos):
-  // Store directly in Cache Storage via no-cors (zero CORS console errors) so sw.js serves them offline.
   try {
     if (typeof window !== 'undefined' && 'caches' in window) {
       const cache = await window.caches.open(OFFLINE_MEDIA_CACHE);
@@ -2774,6 +2766,28 @@ export default function App() {
     }
   });
 
+  const [moduleCategories, setModuleCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pt_module_cats_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      return INITIAL_MODULE_CATEGORIES;
+    } catch {
+      return INITIAL_MODULE_CATEGORIES;
+    }
+  });
+
+  const [simulationEnabled, setSimulationEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pt_sim_enabled_v1');
+      return saved === null ? true : JSON.parse(saved) !== false;
+    } catch {
+      return true;
+    }
+  });
+
   const [procedureSims, setProcedureSims] = useState(() => {
     try {
       const saved = localStorage.getItem('pt_sims_v3');
@@ -2843,17 +2857,27 @@ export default function App() {
   });
 
   // Hydrate large photo bundles (Tube ID photos, pathways, modules) from IndexedDB on startup
-  // so offline mobile shifts never lose data even if 5MB localStorage quota was exceeded.
   useEffect(() => {
     let active = true;
     (async () => {
-      const [idbHw, idbPathways, idbMods, idbSims, idbRes, idbNotices] = await Promise.all([
+      const [
+        idbHw,
+        idbPathways,
+        idbMods,
+        idbSims,
+        idbRes,
+        idbNotices,
+        idbCats,
+        idbSimEnabled
+      ] = await Promise.all([
         idbGetOfflineData('pt_tube_hw_v2'),
         idbGetOfflineData('pt_pathways_classic_v4'),
         idbGetOfflineData('pt_modules_rich_v3'),
         idbGetOfflineData('pt_sims_v3'),
         idbGetOfflineData('pt_ext_res_v1'),
-        idbGetOfflineData('pt_site_notices_v1')
+        idbGetOfflineData('pt_site_notices_v1'),
+        idbGetOfflineData('pt_module_cats_v1'),
+        idbGetOfflineData('pt_sim_enabled_v1')
       ]);
       if (!active || cloudSyncedRef.current) return;
       if (Array.isArray(idbHw) && idbHw.length > 0) {
@@ -2874,6 +2898,12 @@ export default function App() {
       if (idbNotices && typeof idbNotices === 'object') {
         setSiteNotices({ ...INITIAL_SITE_NOTICES, ...idbNotices });
       }
+      if (Array.isArray(idbCats) && idbCats.length > 0) {
+        setModuleCategories(idbCats);
+      }
+      if (typeof idbSimEnabled === 'boolean') {
+        setSimulationEnabled(idbSimEnabled);
+      }
     })();
     return () => {
       active = false;
@@ -2881,10 +2911,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Write each key independently so a single large entry can never block Tube ID photos from saving
     safeLocalSet('pt_tube_hw_v2', tubeHardwareList);
     safeLocalSet('pt_pathways_classic_v4', pathways);
     safeLocalSet('pt_modules_rich_v3', learningModules);
+    safeLocalSet('pt_module_cats_v1', moduleCategories);
+    safeLocalSet('pt_sim_enabled_v1', simulationEnabled);
     safeLocalSet('pt_sims_v3', procedureSims);
     safeLocalSet('pt_course_fb_v1', filterWithinSixMonths(courseFeedbackLogs));
     safeLocalSet('pt_web_fb_v1', filterWithinSixMonths(websiteFeedbackLogs));
@@ -2893,15 +2924,15 @@ export default function App() {
     safeLocalSet('pt_admin_users_v1', adminUsers);
     safeLocalSet('pt_audit_logs_v1', auditLogs.slice(0, 40));
 
-    // Mirror into IndexedDB (large capacity for offline Tube ID & learning photos)
     idbPutOfflineData('pt_tube_hw_v2', tubeHardwareList);
     idbPutOfflineData('pt_pathways_classic_v4', pathways);
     idbPutOfflineData('pt_modules_rich_v3', learningModules);
+    idbPutOfflineData('pt_module_cats_v1', moduleCategories);
+    idbPutOfflineData('pt_sim_enabled_v1', simulationEnabled);
     idbPutOfflineData('pt_sims_v3', procedureSims);
     idbPutOfflineData('pt_ext_res_v1', externalResources);
     idbPutOfflineData('pt_site_notices_v1', siteNotices);
 
-    // Automatically pre-cache any external https:// Tube ID & module photos whenever online
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       const externalImgUrls = collectAppImageUrls(tubeHardwareList, learningModules);
       externalImgUrls.forEach((url) => {
@@ -2912,6 +2943,8 @@ export default function App() {
     pathways,
     tubeHardwareList,
     learningModules,
+    moduleCategories,
+    simulationEnabled,
     procedureSims,
     courseFeedbackLogs,
     websiteFeedbackLogs,
@@ -2920,6 +2953,13 @@ export default function App() {
     adminUsers,
     auditLogs
   ]);
+
+  // Automatically switch back to Modules if Simulation is turned off by an admin
+  useEffect(() => {
+    if (!simulationEnabled && learningSectionTab === 'simulator') {
+      setLearningSectionTab('modules');
+    }
+  }, [simulationEnabled, learningSectionTab]);
 
   // Global Search State
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
@@ -2938,7 +2978,7 @@ export default function App() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
 
-  // Classic Roadside Tool Modal State: 'calculator' | 'hardware' | 'troubleshoot' | 'checklist' | 'handover' | null
+  // Classic Roadside Tool Modal State
   const [activeToolModal, setActiveToolModal] = useState(null);
   const [highlightedTubeId, setHighlightedTubeId] = useState(null);
   const [selectedTroubleshootId, setSelectedTroubleshootId] = useState('ts-high-resistance');
@@ -3046,6 +3086,8 @@ export default function App() {
       safeLocalSet('pt_tube_hw_v2', tubeHardwareList);
       safeLocalSet('pt_pathways_classic_v4', pathways);
       safeLocalSet('pt_modules_rich_v3', learningModules);
+      safeLocalSet('pt_module_cats_v1', moduleCategories);
+      safeLocalSet('pt_sim_enabled_v1', simulationEnabled);
       safeLocalSet('pt_sims_v3', procedureSims);
       safeLocalSet('pt_ext_res_v1', externalResources);
       safeLocalSet('pt_site_notices_v1', siteNotices);
@@ -3054,6 +3096,8 @@ export default function App() {
         idbPutOfflineData('pt_tube_hw_v2', tubeHardwareList),
         idbPutOfflineData('pt_pathways_classic_v4', pathways),
         idbPutOfflineData('pt_modules_rich_v3', learningModules),
+        idbPutOfflineData('pt_module_cats_v1', moduleCategories),
+        idbPutOfflineData('pt_sim_enabled_v1', simulationEnabled),
         idbPutOfflineData('pt_sims_v3', procedureSims),
         idbPutOfflineData('pt_ext_res_v1', externalResources),
         idbPutOfflineData('pt_site_notices_v1', siteNotices)
@@ -3085,13 +3129,12 @@ export default function App() {
                 cachedFiles += 1;
               }
             } catch {
-              // ignore individual non-critical asset failures (e.g. in dev mode)
+              // ignore individual non-critical asset failures
             }
           })
         );
       }
 
-      // Cache all Tube ID & Learning Module photos (embedded data: URIs + external https:// images)
       const embeddedPhotoCount = tubeHardwareList.filter(
         (hw) => hw?.imageUrl && hw.imageUrl.startsWith('data:')
       ).length;
@@ -3114,7 +3157,7 @@ export default function App() {
             navigator.serviceWorker.register('/sw.js').catch(() => {});
           }
         } catch {
-          // ignore SW registration errors in dev / unsupported browsers
+          // ignore SW registration errors
         }
       }
 
@@ -3146,7 +3189,7 @@ export default function App() {
   }, [activeToolModal, showOfflineModal]);
 
   // Learning Modules & CPD Certificate State
-  const [moduleSettingFilter, setModuleSettingFilter] = useState('all'); // 'all' | 'pre-hospital' | 'in-patient' | 'community'
+  const [moduleSettingFilter, setModuleSettingFilter] = useState('all');
   const [activeModuleId, setActiveModuleId] = useState(null);
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
   const [maxReachedSectionIndex, setMaxReachedSectionIndex] = useState(0);
@@ -3172,7 +3215,7 @@ export default function App() {
     }
   });
 
-  // CPD Certificate & Reflective Practice Journal State (Local Only – Zero PII in Cloud)
+  // CPD Certificate & Reflective Practice Journal State
   const [cpdClinicianName, setCpdClinicianName] = useState('');
   const [cpdRegNumber, setCpdRegNumber] = useState('');
   const [cpdKeyPointsLearned, setCpdKeyPointsLearned] = useState('');
@@ -3201,15 +3244,15 @@ export default function App() {
 
   const [showResourcesModal, setShowResourcesModal] = useState(false);
   const [showGovernanceModal, setShowGovernanceModal] = useState(false);
-  const [legalModalTab, setLegalModalTab] = useState('disclaimer'); // 'disclaimer' | 'copyright' | 'mhra' | 'terms'
+  const [legalModalTab, setLegalModalTab] = useState('disclaimer');
 
   // ==========================================
   // PROCEDURE SIMULATOR STATE & REFS
   // ==========================================
   const [activeSimId, setActiveSimId] = useState('sim-cric');
-  const [simAgeGroup, setSimAgeGroup] = useState('child'); // 'infant' | 'child' | 'adolescent'
-  const [simViewMode, setSimViewMode] = useState('interactive'); // 'interactive' | 'overview'
-  const [simPracticeStyle, setSimPracticeStyle] = useState('guided'); // 'guided' | 'exam'
+  const [simAgeGroup, setSimAgeGroup] = useState('child');
+  const [simViewMode, setSimViewMode] = useState('interactive');
+  const [simPracticeStyle, setSimPracticeStyle] = useState('guided');
   const [simStepIndex, setSimStepIndex] = useState(0);
   const [selectedSimTool, setSelectedSimTool] = useState('tool-hands');
   const [simCompletedSteps, setSimCompletedSteps] = useState({});
@@ -3228,7 +3271,6 @@ export default function App() {
   const [complicationResolvedIds, setComplicationResolvedIds] = useState({});
   const [complicationChoiceIdx, setComplicationChoiceIdx] = useState(null);
 
-  // Zero-lag Direct DOM Refs for Procedure Sim
   const simSvgRef = useRef(null);
   const simCursorOverlayRef = useRef(null);
   const simDragActiveRef = useRef(false);
@@ -3251,8 +3293,8 @@ export default function App() {
   const [adminEmailInput, setAdminEmailInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminResetNotice, setAdminResetNotice] = useState('');
-  const [adminTab, setAdminTab] = useState('pathways'); // 'pathways' | 'modules' | 'tube-id' | 'sims' | 'feedback' | 'resources' | 'notices' | 'team'
-  const [adminFeedbackSubTab, setAdminFeedbackSubTab] = useState('course'); // 'course' | 'website'
+  const [adminTab, setAdminTab] = useState('pathways');
+  const [adminFeedbackSubTab, setAdminFeedbackSubTab] = useState('course');
   const [cmsNotification, setCmsNotification] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [ownProfileForm, setOwnProfileForm] = useState({
@@ -3302,7 +3344,7 @@ export default function App() {
     badge: 'Routine & Secondary Care'
   });
 
-  // Admin Learning Modules Editor State (Rich Content, Tables, Media, Flashcards, Mini-Cases & Quiz)
+  // Admin Learning Modules Editor State
   const [adminModuleId, setAdminModuleId] = useState('mod-anatomy');
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [previewSectionInEditor, setPreviewSectionInEditor] = useState(false);
@@ -3333,7 +3375,7 @@ export default function App() {
     description: '',
     transcript: ''
   });
-  const [uploadingMediaType, setUploadingMediaType] = useState(null); // 'image' | 'video' | null
+  const [uploadingMediaType, setUploadingMediaType] = useState(null);
   const [uploadProgressPct, setUploadProgressPct] = useState(0);
   const [newObjectiveDraft, setNewObjectiveDraft] = useState('');
   const [newQuizDraft, setNewQuizDraft] = useState({
@@ -3352,6 +3394,9 @@ export default function App() {
     summary: '',
     settingTags: ['pre-hospital', 'in-patient']
   });
+  const [newCategoryLabel, setNewCategoryLabel] = useState('');
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [editingCategoryLabel, setEditingCategoryLabel] = useState('');
 
   // Admin External Resources Form State
   const [resourceForm, setResourceForm] = useState({
@@ -3362,7 +3407,7 @@ export default function App() {
     description: ''
   });
 
-  // Admin Tube ID Editor State (Classic layout + Offline Photo Upload)
+  // Admin Tube ID Editor State
   const [editingTubeId, setEditingTubeId] = useState(null);
   const [tubeForm, setTubeForm] = useState({
     name: '',
@@ -3490,7 +3535,6 @@ export default function App() {
     [procedureSims, adminSimId]
   );
 
-  // Global Search Memo (Pathways, Pathway Nodes, Modules, Tube ID, Airway Troubleshooting)
   const searchResults = useMemo(() => {
     const q = globalSearchQuery.trim().toLowerCase();
     if (!q) {
@@ -3559,7 +3603,6 @@ export default function App() {
   // FIREBASE SYNC, TIMERS & PROCEDURE SIM EFFECTS
   // ==========================================
 
-  // Firebase Anonymous Auth & Admin Session Listener (With 5s Strict-Firewall Offline Fallback)
   useEffect(() => {
     if (!auth) {
       setCloudStatus('offline');
@@ -3617,7 +3660,6 @@ export default function App() {
     };
   }, []);
 
-  // Real-Time Cloud Firestore Sync (with Automatic Offline localStorage Fallback)
   useEffect(() => {
     if (!fbUser || !db) return;
     const bundleRef = doc(
@@ -3646,6 +3688,15 @@ export default function App() {
               if (Array.isArray(parsedMods) && parsedMods.length > 0) {
                 setLearningModules(parsedMods.map(normalizeRichLearningModule));
               }
+            }
+            if (data.moduleCategoriesJson) {
+              const parsedCats = JSON.parse(data.moduleCategoriesJson);
+              if (Array.isArray(parsedCats) && parsedCats.length > 0) {
+                setModuleCategories(parsedCats);
+              }
+            }
+            if (typeof data.simulationEnabled === 'boolean') {
+              setSimulationEnabled(data.simulationEnabled);
             }
             if (data.tubeHardwareJson) {
               const parsedHw = JSON.parse(data.tubeHardwareJson);
@@ -3718,6 +3769,12 @@ export default function App() {
       if (overrides.learningModules) {
         payload.richLearningModulesJson = JSON.stringify(overrides.learningModules);
       }
+      if (overrides.moduleCategories) {
+        payload.moduleCategoriesJson = JSON.stringify(overrides.moduleCategories);
+      }
+      if (typeof overrides.simulationEnabled === 'boolean') {
+        payload.simulationEnabled = overrides.simulationEnabled;
+      }
       if (overrides.tubeHardwareList) {
         payload.tubeHardwareJson = JSON.stringify(overrides.tubeHardwareList);
       }
@@ -3753,7 +3810,6 @@ export default function App() {
     }
   };
 
-  // Classic 2-Minute CPR Cycle Timer
   useEffect(() => {
     if (!timerRunning) return;
     const interval = setInterval(() => {
@@ -3762,7 +3818,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, [timerRunning]);
 
-  // Procedure Sim elapsed timer
   useEffect(() => {
     if (
       activeTopTab !== 'learning' ||
@@ -3790,7 +3845,6 @@ export default function App() {
     simCompletedSteps
   ]);
 
-  // Reset gesture buffers cleanly whenever step, sim, or age group changes
   useEffect(() => {
     simDragActiveRef.current = false;
     simStrokeRef.current = [];
@@ -3806,7 +3860,6 @@ export default function App() {
     setSimActionProgress(0);
   }, [activeSimId, simStepIndex, simAgeGroup]);
 
-  // Press & Hold progress interval for 'hold' steps
   useEffect(() => {
     if (!simDragActive || !activeSim) return;
     const safeIdx = Math.min(simStepIndex, Math.max(0, visibleSimSteps.length - 1));
@@ -3857,7 +3910,6 @@ export default function App() {
   // HANDLERS
   // ==========================================
 
-  // Classic On-Call Pathway Navigation Handlers
   const handleOpenPathway = (pathwayId, specificNodeId = null) => {
     const target = pathways.find((p) => p.id === pathwayId);
     if (!target) return;
@@ -3899,7 +3951,6 @@ export default function App() {
     setCheckedItems((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Procedure Sim Age Switcher
   const handleSimAgeGroupChange = (newAgeId) => {
     setSimAgeGroup(newAgeId);
     setSimStepIndex(0);
@@ -3922,7 +3973,6 @@ export default function App() {
     }
   };
 
-  // Offline-Ready Canvas-Compressed Photo Uploader (No Wi-Fi needed once uploaded)
   const handlePhotoFileUpload = (file, onLoaded) => {
     if (!file) return;
     const reader = new FileReader();
@@ -3954,7 +4004,6 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  // Course Feedback & Website Feedback Handlers
   const handleSubmitCourseFeedback = (e) => {
     e.preventDefault();
     const today = new Date().toISOString().slice(0, 10);
@@ -4005,7 +4054,6 @@ export default function App() {
     }, 1200);
   };
 
-  // Admin: External Resources Handlers
   const handleAddExternalResource = (e) => {
     e.preventDefault();
     if (!resourceForm.title.trim() || !resourceForm.url.trim()) return;
@@ -4030,7 +4078,6 @@ export default function App() {
     notifyCms('External resource added & synced.');
   };
 
-  // Admin: Tube ID Handlers (Classic structure + Offline compressed photo upload)
   const resetTubeForm = () => {
     setEditingTubeId(null);
     setTubeForm({
@@ -4068,7 +4115,6 @@ export default function App() {
     notifyCms(editingTubeId ? 'Tube ID item updated & synced.' : 'New Tube ID item saved & synced.');
   };
 
-  // Admin: Classic Pathways & Nodes Handlers
   const resetAdminNodeForm = () => {
     setEditingNodeId(null);
     setNewNodeForm({
@@ -4240,7 +4286,6 @@ export default function App() {
     notifyCms('Guideline link removed.');
   };
 
-  // Persist completed modules locally
   useEffect(() => {
     try {
       localStorage.setItem('pt_completed_mods_v1', JSON.stringify(completedModules));
@@ -4602,7 +4647,6 @@ export default function App() {
     printWin.document.close();
   };
 
-  // Reusable Rich Section Content Renderer (Formatted Text, Tables, Flashcards, Mini-Cases, Photos & Videos)
   const renderFormattedSectionContent = (sec) => {
     const layout = sec.layout || 'stacked';
     const hasMedia =
@@ -5238,6 +5282,70 @@ export default function App() {
     handleUpdateModuleMeta('settingTags', updated.length > 0 ? updated : [tagId]);
   };
 
+  const handleAddModuleCategory = (e) => {
+    e.preventDefault();
+    const label = newCategoryLabel.trim();
+    if (!label) return;
+    const slug = label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const id = `${slug || 'cat'}-${Date.now().toString().slice(-3)}`;
+    const nextCategories = [...moduleCategories, { id, label }];
+    setModuleCategories(nextCategories);
+    appendAuditEntry(`Added learning module category "${label}"`, {
+      moduleCategories: nextCategories
+    });
+    setNewCategoryLabel('');
+    notifyCms(`Category "${label}" added & synced.`);
+  };
+
+  const handleSaveEditedCategory = (catId) => {
+    const label = editingCategoryLabel.trim();
+    if (!label) return;
+    const nextCategories = moduleCategories.map((c) =>
+      c.id === catId ? { ...c, label } : c
+    );
+    setModuleCategories(nextCategories);
+    appendAuditEntry(`Renamed learning module category to "${label}"`, {
+      moduleCategories: nextCategories
+    });
+    setEditingCategoryId(null);
+    setEditingCategoryLabel('');
+    notifyCms(`Category updated to "${label}" & synced.`);
+  };
+
+  const handleDeleteModuleCategory = (catId) => {
+    if (moduleCategories.length <= 1) {
+      notifyCms('At least one learning category is required.');
+      return;
+    }
+    const target = moduleCategories.find((c) => c.id === catId);
+    const nextCategories = moduleCategories.filter((c) => c.id !== catId);
+    setModuleCategories(nextCategories);
+    if (moduleSettingFilter === catId) {
+      setModuleSettingFilter('all');
+    }
+    appendAuditEntry(`Deleted learning module category "${target?.label || catId}"`, {
+      moduleCategories: nextCategories
+    });
+    notifyCms(`Category "${target?.label || ''}" removed & synced.`);
+  };
+
+  const handleToggleSimulationEnabled = () => {
+    const nextVal = !simulationEnabled;
+    setSimulationEnabled(nextVal);
+    appendAuditEntry(
+      `${nextVal ? 'Enabled' : 'Disabled'} public Procedure Simulation access`,
+      { simulationEnabled: nextVal }
+    );
+    notifyCms(
+      nextVal
+        ? 'Procedure Simulation is now LIVE for all users.'
+        : 'Procedure Simulation is now HIDDEN from public users.'
+    );
+  };
+
   const handleAddModuleObjective = () => {
     if (!adminModule || !newObjectiveDraft.trim()) return;
     const updatedObjectives = [
@@ -5314,7 +5422,9 @@ export default function App() {
       title: newModuleForm.title.trim(),
       category: newModuleForm.category.trim() || 'Clinical Skills',
       settingTags:
-        newModuleForm.settingTags.length > 0 ? newModuleForm.settingTags : ['pre-hospital'],
+        newModuleForm.settingTags.length > 0
+          ? newModuleForm.settingTags
+          : [moduleCategories[0]?.id || 'pre-hospital'],
       duration: newModuleForm.duration.trim() || '5 min read',
       targetAudience: 'ENT Trainees, Anaesthetists, Paediatricians, ED Clinicians & Paramedics',
       facultyName: 'Paediatric Airway & Pre-Hospital Education Group',
@@ -5353,7 +5463,7 @@ export default function App() {
       category: 'Clinical Skills',
       duration: '5 min read',
       summary: '',
-      settingTags: ['pre-hospital', 'in-patient']
+      settingTags: moduleCategories.slice(0, 2).map((c) => c.id)
     });
     resetSectionForm();
     notifyCms(`Created learning module "${createdModule.title}" & synced to Cloud`);
@@ -5510,7 +5620,6 @@ export default function App() {
     syncBundleToCloud({ learningModules: nextModules });
   };
 
-  // Admin: Procedure Sim Designer Handlers
   const handleCreateCustomSim = (e) => {
     e.preventDefault();
     if (!newSimTitle.trim()) return;
@@ -5595,7 +5704,6 @@ export default function App() {
     notifyCms('Step added to Procedure Sim & synced.');
   };
 
-  // Admin: Team Management, Profile/Password & Site Notices Handlers
   const activeAdminProfile = useMemo(() => {
     if (currentAdminUser) return currentAdminUser;
     const fbEmail = fbUser && !fbUser.isAnonymous && fbUser.email ? fbUser.email.toLowerCase() : '';
@@ -5976,7 +6084,6 @@ export default function App() {
                 </button>
               )}
 
-              {/* Search Results Dropdown */}
               {showSearchDropdown && globalSearchQuery.trim() && (
                 <div className="absolute right-0 mt-2 w-96 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden z-50">
                   <div className="max-h-[420px] overflow-y-auto p-3 space-y-3">
@@ -7041,30 +7148,34 @@ export default function App() {
                     <span>Learning Modules ({learningModules.length})</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setLearningSectionTab('simulator')}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
-                      learningSectionTab === 'simulator'
-                        ? 'bg-white text-slate-900 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Activity className="w-4 h-4 text-indigo-600" />
-                    <span>Procedure Sim ({procedureSims.length})</span>
-                  </button>
+                  {simulationEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setLearningSectionTab('simulator')}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+                        learningSectionTab === 'simulator'
+                          ? 'bg-white text-slate-900 shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Activity className="w-4 h-4 text-indigo-600" />
+                      <span>Procedure Sim ({procedureSims.length})</span>
+                    </button>
+                  )}
                 </div>
 
                 {learningSectionTab === 'modules' && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLearningSectionTab('simulator')}
-                      className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 transition"
-                    >
-                      <Activity className="w-3.5 h-3.5" />
-                      <span>Try Hands-On Procedure Sim</span>
-                    </button>
+                    {simulationEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => setLearningSectionTab('simulator')}
+                        className="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                      >
+                        <Activity className="w-3.5 h-3.5" />
+                        <span>Try Hands-On Procedure Sim</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setShowResourcesModal(true)}
@@ -7265,7 +7376,6 @@ export default function App() {
                     )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Collapsible Module Sections Panel (Hidden by default so text never feels squished) */}
                     {showModuleSectionsSidebar && (
                       <div className="lg:col-span-3 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-3 lg:sticky lg:top-24">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -7350,7 +7460,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* Main Rich Section Content / Shuffled Knowledge Check & CPD Certificate */}
                     <div className={showModuleSectionsSidebar ? 'lg:col-span-9' : 'lg:col-span-12'}>
                       {!quizUnlocked && activeModule.sections[activeSectionIndex] && (
                         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
@@ -7708,9 +7817,9 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Clinical Setting Filter Pills */}
+                  {/* Clinical Setting Filter Pills (Dynamic from Admin) */}
                   <div className="flex flex-wrap items-center gap-2">
-                    {MODULE_SETTING_FILTERS.map((flt) => {
+                    {[{ id: 'all', label: 'All Modules' }, ...moduleCategories].map((flt) => {
                       const active = moduleSettingFilter === flt.id;
                       return (
                         <button
@@ -7732,13 +7841,9 @@ export default function App() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {filteredLearningModules.map((mod) => {
                       const isDone = !!completedModules[mod.id];
-                      const tagLabels = (mod.settingTags || []).map((t) =>
-                        t === 'pre-hospital'
-                          ? 'Pre-Hospital'
-                          : t === 'in-patient'
-                          ? 'In-Patient'
-                          : 'Community Care'
-                      );
+                      const tagLabels = (mod.settingTags || [])
+                        .map((t) => moduleCategories.find((c) => c.id === t)?.label)
+                        .filter(Boolean);
                       return (
                         <button
                           key={mod.id}
@@ -7789,7 +7894,7 @@ export default function App() {
               ))}
 
             {/* 2B. MANDATORY EDUCATIONAL DECLARATION GATE BEFORE PROCEDURE SIM */}
-            {learningSectionTab === 'simulator' && !simDisclaimerAccepted && (
+            {simulationEnabled && learningSectionTab === 'simulator' && !simDisclaimerAccepted && (
               <div className="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
@@ -7851,7 +7956,8 @@ export default function App() {
             )}
 
             {/* 2C. ZERO-LAG MULTI-LAYER PROCEDURE SIMULATOR */}
-            {learningSectionTab === 'simulator' &&
+            {simulationEnabled &&
+              learningSectionTab === 'simulator' &&
               activeSim &&
               simDisclaimerAccepted &&
               (() => {
@@ -7868,7 +7974,6 @@ export default function App() {
                 const isStepDone =
                   !!simCompletedSteps[`${activeSim.id}-${currentSimStep.id}`];
 
-                // Multi-Layer Anatomical Depth Stage
                 const isSkinPrepped = !!simCompletedSteps[`${activeSim.id}-cric-3`];
                 const isMembraneMarked = !!simCompletedSteps[`${activeSim.id}-cric-2`];
                 const isLumenOpen =
@@ -7899,7 +8004,6 @@ export default function App() {
                   ? '3.2 kPa (Rising)'
                   : '0.0 kPa (Flat / Hypoxic)';
 
-                // Mid-Procedure "What If?" Complication Scenarios
                 const STEP_COMPLICATIONS = {
                   'cric-4': {
                     id: 'comp-cric-4',
@@ -8637,7 +8741,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Age-Specific Clinical Guidance Banner */}
                     {activeSim.supportsAgeSwitch !== false && (
                       <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 text-xs text-sky-950 flex items-start gap-2.5">
                         <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
@@ -8722,7 +8825,6 @@ export default function App() {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        {/* Left Sidebar: Procedure Steps */}
                         <div className="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-4">
                           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -8787,10 +8889,8 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Right Workspace */}
                         <div className="lg:col-span-8 space-y-4">
                           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-4">
-                            {/* Live Physiological Telemetry Monitor Strip */}
                             <div className="rounded-2xl bg-slate-950 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border border-slate-800">
                               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                                 <HeartPulse
@@ -8860,7 +8960,6 @@ export default function App() {
                               )}
                             </div>
 
-                            {/* Step Instruction & ENT Pearl Box (Above Interactive Picture) */}
                             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
                               <p className="text-xs sm:text-sm font-semibold text-slate-900">
                                 {currentSimStep.instruction}
@@ -8875,7 +8974,6 @@ export default function App() {
                               )}
                             </div>
 
-                            {/* Mid-Procedure Complication Popup */}
                             {activeSimComplication && (
                               <div className="p-4 sm:p-5 rounded-2xl bg-rose-50/90 border-2 border-rose-300 shadow-sm space-y-3">
                                 <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-800">
@@ -8965,7 +9063,6 @@ export default function App() {
                               </div>
                             )}
 
-                            {/* Side-by-Side Workspace: Canvas (Left) + Instrument Tray (Right) */}
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
                               <div className="md:col-span-7 space-y-3">
                                 <div className="relative rounded-2xl overflow-hidden border-2 border-slate-800 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 shadow-lg select-none touch-none">
@@ -9109,7 +9206,6 @@ export default function App() {
                                       </>
                                     ) : (
                                       <>
-                                        {/* Anterior Neck Surface Layer */}
                                         <path
                                           d="M 140 20 Q 250 75 360 20 L 385 320 L 115 320 Z"
                                           fill="url(#neckSkinGrad)"
@@ -9136,7 +9232,6 @@ export default function App() {
                                           opacity="0.4"
                                         />
 
-                                        {/* Layer 2: Persistent Chlorhexidine Wash */}
                                         {isSkinPrepped && (
                                           <circle
                                             cx="250"
@@ -9195,7 +9290,6 @@ export default function App() {
                                           />
                                         ))}
 
-                                        {/* Layer 3: Open Tracheal Lumen Window */}
                                         {isLumenOpen && (
                                           <g>
                                             <rect
@@ -9323,7 +9417,6 @@ export default function App() {
                                       </>
                                     )}
 
-                                    {/* Live Progressive Chlorhexidine Skin Prep Wash Layer */}
                                     {currentSimStep.interactionType === 'paint' &&
                                       currentSimStep.targetZone && (
                                         <circle
@@ -9337,7 +9430,6 @@ export default function App() {
                                         />
                                       )}
 
-                                    {/* Zero-Lag Direct DOM Polyline for Antiseptic Paint & Draw Strokes */}
                                     <polyline
                                       ref={simLivePolylineRef}
                                       points={simStrokePoints.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -9357,7 +9449,6 @@ export default function App() {
                                       pointerEvents="none"
                                     />
 
-                                    {/* Live Advancing Tube / Bougie / Cannula Graphic */}
                                     {currentSimStep.interactionType === 'advance' &&
                                       currentSimStep.dragStart &&
                                       currentSimStep.dragEnd && (
@@ -9385,7 +9476,6 @@ export default function App() {
                                         </g>
                                       )}
 
-                                    {/* Saline Syringe Aspiration Bubbles on Needle CTM */}
                                     {isNeedleStep && currentSimStep.dragStart && (
                                       <g
                                         ref={simSyringeGroupRef}
@@ -9430,7 +9520,6 @@ export default function App() {
                                       </g>
                                     )}
 
-                                    {/* Guide Arrow for Draw & Advance Steps */}
                                     {(simPracticeStyle === 'guided' || simShowMeHint) &&
                                       (currentSimStep.interactionType === 'draw' ||
                                         currentSimStep.interactionType === 'drag' ||
@@ -9467,7 +9556,6 @@ export default function App() {
                                         </g>
                                       )}
 
-                                    {/* Target Zone Ring */}
                                     {(simPracticeStyle === 'guided' ||
                                       simShowMeHint ||
                                       isStepDone) && (
@@ -9489,7 +9577,6 @@ export default function App() {
                                       />
                                     )}
 
-                                    {/* Direct DOM Circular Fill Ring for Hold Steps */}
                                     {currentSimStep.interactionType === 'hold' && (
                                       <circle
                                         ref={simHoldCircleRef}
@@ -9507,7 +9594,6 @@ export default function App() {
                                     )}
                                   </svg>
 
-                                  {/* GPU-Accelerated Precision Tool Cursor */}
                                   <div
                                     ref={simCursorOverlayRef}
                                     style={{
@@ -9534,7 +9620,6 @@ export default function App() {
                                   </div>
                                 </div>
 
-                                {/* Guidance Bubble + Percentage & Action Buttons Under Interactive Image */}
                                 <div className="space-y-2 pt-0.5">
                                   <div className="flex flex-wrap items-center justify-center gap-1.5">
                                     <span className="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800 whitespace-nowrap">
@@ -9618,7 +9703,6 @@ export default function App() {
                                 </div>
                               </div>
 
-                              {/* Instrument Tray on the Side */}
                               <div className="md:col-span-5 bg-slate-50/90 rounded-2xl p-3.5 border border-slate-200/90 space-y-2.5">
                                 <div className="space-y-0.5">
                                   <span className="font-bold uppercase tracking-wider text-slate-500 text-[11px] flex items-center gap-1.5">
@@ -9677,7 +9761,6 @@ export default function App() {
                             </div>
                           </div>
 
-                          {/* Post-Simulation Debrief Scorecard */}
                           {isAirwaySecured && (
                             <div className="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div className="space-y-1">
@@ -9750,7 +9833,7 @@ export default function App() {
                     Clinical Admin Sign In
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-500">
-                    Authorised clinical editors only. 
+                    Authorised clinical editors only.
                     Sign in with your registered Admin email &amp; password.
                   </p>
                 </div>
@@ -9966,7 +10049,12 @@ export default function App() {
                 { id: 'pathways', label: `Pathways (${pathways.length})` },
                 { id: 'modules', label: `Modules (${learningModules.length})` },
                 { id: 'tube-id', label: `Tube ID (${tubeHardwareList.length})` },
-                { id: 'sims', label: `Procedure Sims (${procedureSims.length})` },
+                {
+                  id: 'sims',
+                  label: `Procedure Sims (${procedureSims.length}) • ${
+                    simulationEnabled ? 'Live' : 'Hidden'
+                  }`
+                },
                 {
                   id: 'feedback',
                   label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
@@ -10403,7 +10491,7 @@ export default function App() {
               </div>
             )}
 
-            {/* ADMIN TAB 2: RICH LEARNING MODULES EDITOR (OBJECTIVES, TABLES, MEDIA, FLASHCARDS, MINI-CASES, QUIZ & SETTING FILTERS) */}
+            {/* ADMIN TAB 2: RICH LEARNING MODULES EDITOR */}
             {adminTab === 'modules' && adminModule && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -10434,6 +10522,93 @@ export default function App() {
                     <Plus className="w-4 h-4" />
                     <span>+ New Learning Module</span>
                   </button>
+                </div>
+
+                {/* Manage Learning Module Categories */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+                  <div className="border-b border-slate-100 pb-2.5">
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Manage Learning Module Categories ({moduleCategories.length})
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Add, rename, or remove the clinical setting filter categories shown to learners.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {moduleCategories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                      >
+                        {editingCategoryId === cat.id ? (
+                          <>
+                            <input
+                              type="text"
+                              value={editingCategoryLabel}
+                              onChange={(e) => setEditingCategoryLabel(e.target.value)}
+                              className="px-2 py-0.5 rounded-lg bg-white border border-emerald-400 text-xs font-semibold text-slate-900 w-44"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveEditedCategory(cat.id)}
+                              className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCategoryId(null)}
+                              className="text-slate-400 hover:text-slate-700"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-semibold text-slate-800">{cat.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCategoryId(cat.id);
+                                setEditingCategoryLabel(cat.label);
+                              }}
+                              className="p-1 rounded-md hover:bg-slate-200 text-slate-500"
+                              title="Rename category"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </button>
+                            {moduleCategories.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteModuleCategory(cat.id)}
+                                className="p-1 rounded-md hover:bg-rose-100 text-slate-400 hover:text-rose-600"
+                                title="Delete category"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleAddModuleCategory} className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newCategoryLabel}
+                      onChange={(e) => setNewCategoryLabel(e.target.value)}
+                      placeholder="New category name (e.g. PICU / Neonatal, ENT Clinic)..."
+                      className="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0"
+                    >
+                      + Add Category
+                    </button>
+                  </form>
                 </div>
 
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
@@ -10562,13 +10737,13 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Clinical Setting Filter Tags */}
+                  {/* Clinical Setting Filter Tags (Dynamic) */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold text-slate-700">
                       Clinical Setting Filter Tags (Shown in Learning Modules Filter)
                     </label>
                     <div className="flex flex-wrap gap-2">
-                      {MODULE_SETTING_FILTERS.filter((f) => f.id !== 'all').map((flt) => {
+                      {moduleCategories.map((flt) => {
                         const active = (adminModule.settingTags || []).includes(flt.id);
                         return (
                           <button
@@ -10850,7 +11025,6 @@ export default function App() {
                           />
                         </div>
 
-                        {/* Quick-Reference Comparison Table Builder */}
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                             <Table className="w-3.5 h-3.5 text-emerald-600" />
@@ -10924,7 +11098,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Callout Banner */}
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                           <div className="sm:col-span-4">
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -10961,7 +11134,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Active Recall Flip-Flashcard */}
                         <div className="p-4 rounded-xl bg-sky-50/50 border border-sky-200/80 space-y-2.5">
                           <div className="flex items-center gap-1.5 text-xs font-bold text-sky-900">
                             <RotateCw className="w-3.5 h-3.5 text-sky-600" />
@@ -10995,7 +11167,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* On-Call Clinical Mini-Case Scenario (Lives Inside Module Section – Not Quiz) */}
                         <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2.5">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
@@ -11086,7 +11257,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Photos & Diagrams Uploader */}
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                           <div className="flex items-center justify-between">
                             <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -11183,7 +11353,6 @@ export default function App() {
                           </div>
                         </div>
 
-                        {/* Training Videos Uploader (MP4/MOV + YouTube/Vimeo + Transcript) */}
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                           <div className="flex items-center justify-between">
                             <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
@@ -11509,7 +11678,6 @@ export default function App() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50"
                   />
 
-                  {/* Offline-Ready Photo Upload (No Wi-Fi / No External URL Needed) */}
                   <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-[11px] font-bold text-slate-700">
@@ -11659,9 +11827,43 @@ export default function App() {
               </div>
             )}
 
-            {/* ADMIN TAB 4: PROCEDURE SIM DESIGNER */}
+            {/* ADMIN TAB 4: PROCEDURE SIM DESIGNER & PUBLIC VISIBILITY TOGGLE */}
             {adminTab === 'sims' && (
               <div className="space-y-5">
+                {/* Public Visibility Toggle for Procedure Simulation */}
+                <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-extrabold text-slate-900">
+                        Public Procedure Simulation Access
+                      </h3>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          simulationEnabled
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {simulationEnabled ? 'LIVE FOR USERS' : 'HIDDEN FROM USERS'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Turn off to hide Procedure Sim from the public Learning tab while you build or review simulations.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleSimulationEnabled}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+                      simulationEnabled
+                        ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                    }`}
+                  >
+                    {simulationEnabled ? 'Hide Simulation from Users' : 'Enable Simulation for Users'}
+                  </button>
+                </div>
+
                 <form
                   onSubmit={handleCreateCustomSim}
                   className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-col sm:flex-row gap-2.5"
@@ -12359,7 +12561,6 @@ export default function App() {
             {/* ADMIN TAB 8: TEAM MANAGEMENT, OWN PROFILE & PASSWORD */}
             {adminTab === 'team' && (
               <div className="space-y-6">
-                {/* My Profile & Password Card */}
                 <form
                   onSubmit={handleUpdateOwnProfile}
                   className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4"
@@ -12450,7 +12651,6 @@ export default function App() {
                   </div>
                 </form>
 
-                {/* Team Roster + Add New Member */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
                     <div className="border-b border-slate-100 pb-3">
@@ -12511,7 +12711,6 @@ export default function App() {
                       ))}
                     </div>
 
-                    {/* Cloud Governance Audit Log */}
                     <div className="pt-4 border-t border-slate-100 space-y-2.5">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <History className="w-3.5 h-3.5" />
@@ -12774,7 +12973,6 @@ export default function App() {
             </div>
 
             <div className="px-6 py-5 overflow-y-auto flex-1 space-y-5">
-              {/* Step 1: Download & Cache Offline Pack */}
               <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5">
@@ -12828,7 +13026,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Step 2: Add to Phone Home Screen */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-slate-900">
@@ -12854,7 +13051,6 @@ export default function App() {
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* iPhone / iPad Safari Instructions */}
                   <div
                     className={`p-3.5 rounded-2xl border space-y-2 ${
                       isIosDevice
@@ -12885,7 +13081,6 @@ export default function App() {
                     </ol>
                   </div>
 
-                  {/* Android Chrome / Edge Instructions */}
                   <div
                     className={`p-3.5 rounded-2xl border space-y-2 ${
                       isAndroidDevice
@@ -13273,7 +13468,7 @@ export default function App() {
       )}
 
       {/* ==========================================
-          MODAL 1: CLASSIC ROADSIDE TOOLS (SIZER, TUBE ID, TROUBLESHOOT, GO-BAG & FULL A&E PRE-ALERT)
+          MODAL 1: CLASSIC ROADSIDE TOOLS
          ========================================== */}
       {activeToolModal && (
         <div
@@ -13337,7 +13532,6 @@ export default function App() {
             </div>
 
             <div className="px-6 py-5 overflow-y-auto flex-1 space-y-5">
-            {/* CLASSIC TUBE & HARDWARE ID (WITH OFFLINE UPLOADED PHOTOS) */}
             {activeToolModal === 'hardware' && (
               <div className="space-y-3.5">
                 <p className="text-xs text-slate-500">
@@ -13420,7 +13614,6 @@ export default function App() {
               </div>
             )}
 
-            {/* CLASSIC AIRWAY TROUBLESHOOTING MATRIX (PILL SELECTOR) */}
             {activeToolModal === 'troubleshoot' &&
               (() => {
                 const activeIssue =
@@ -13483,7 +13676,6 @@ export default function App() {
                 );
               })()}
 
-            {/* TUBE & SUCTION SIZING CALCULATOR */}
             {activeToolModal === 'calculator' && (
               <div className="space-y-5">
                 <div>
@@ -13546,7 +13738,6 @@ export default function App() {
               </div>
             )}
 
-            {/* EMERGENCY GO-BAG CHECKLIST */}
             {activeToolModal === 'checklist' && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -13596,7 +13787,6 @@ export default function App() {
               </div>
             )}
 
-            {/* CLASSIC FULL PAEDIATRIC A&E / ENT PRE-ALERT BUILDER */}
             {activeToolModal === 'handover' &&
               (() => {
                 const formattedTube = formatWithUnit(handoverForm.tubeId, 'mm');
@@ -14715,7 +14905,7 @@ export default function App() {
                 Clinical Setting Filter Tags
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {MODULE_SETTING_FILTERS.filter((f) => f.id !== 'all').map((flt) => {
+                {moduleCategories.map((flt) => {
                   const active = (newModuleForm.settingTags || []).includes(flt.id);
                   return (
                     <button
