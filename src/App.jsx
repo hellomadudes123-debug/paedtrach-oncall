@@ -158,8 +158,9 @@ const appId = typeof __app_id !== 'undefined' ? __app_id : 'paedtrach-oncall-pwa
 // ==========================================
 const getEmbedVideoInfo = (url = '') => {
   if (!url) return { type: 'none', src: '' };
-  const ytMatch = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+  const cleanUrl = String(url).trim();
+  const ytMatch = cleanUrl.match(
+    /(?:(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   );
   if (ytMatch && ytMatch[1]) {
     return {
@@ -5475,6 +5476,11 @@ export default function App() {
     }));
     setEditingImageId(null);
     setNewImageDraft({ title: '', caption: '', url: '' });
+    notifyCms(
+      editingImageId
+        ? 'Photo updated in section — click "Update Section & Sync" below to publish.'
+        : 'Photo added to section — click "Update Section & Sync" below to publish.'
+    );
   };
 
   const handleAddVideoToSectionForm = () => {
@@ -5496,6 +5502,7 @@ export default function App() {
         ? prev.videos.map((v) => (v.id === editingVideoId ? vidItem : v))
         : [...prev.videos, vidItem]
     }));
+    const wasEditing = !!editingVideoId;
     setEditingVideoId(null);
     setNewVideoDraft({
       title: '',
@@ -5504,6 +5511,11 @@ export default function App() {
       description: '',
       transcript: ''
     });
+    notifyCms(
+      wasEditing
+        ? 'Video updated in section — click "Update Section & Sync" below to publish.'
+        : 'Video added to section — click "Update Section & Sync" below to publish.'
+    );
   };
 
   const handleCreateNewModule = (e) => {
@@ -5668,10 +5680,18 @@ export default function App() {
 
     setLearningModules(nextModules);
     syncBundleToCloud({ learningModules: nextModules });
-    notifyCms(`Saved section "${secObj.heading}" & synced to Cloud`);
+    notifyCms(`Saved section "${secObj.heading}" & synced to Cloud!`);
     setEditingImageId(null);
     setEditingVideoId(null);
-    resetSectionForm();
+    setNewImageDraft({ title: '', caption: '', url: '' });
+    setNewVideoDraft({
+      title: '',
+      duration: '03:00',
+      url: '',
+      description: '',
+      transcript: ''
+    });
+    loadSectionIntoForm(secObj);
   };
 
   const handleMoveSection = (idx, direction) => {
@@ -10890,7 +10910,11 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setAdminModuleId(m.id);
-                          resetSectionForm();
+                          if (m.sections && m.sections.length > 0) {
+                            loadSectionIntoForm(m.sections[0]);
+                          } else {
+                            resetSectionForm();
+                          }
                         }}
                         className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
                           adminModule.id === m.id
@@ -11221,10 +11245,11 @@ export default function App() {
                       {(adminModule.sections || []).map((sec, idx) => (
                         <div
                           key={sec.id || idx}
-                          className={`p-3 rounded-xl border transition flex items-start justify-between gap-2 ${
+                          onClick={() => loadSectionIntoForm(sec)}
+                          className={`p-3 rounded-xl border transition flex items-start justify-between gap-2 cursor-pointer ${
                             editingSectionId === sec.id
-                              ? 'bg-emerald-50/50 border-emerald-400'
-                              : 'bg-slate-50/60 border-slate-200/80'
+                              ? 'bg-emerald-50/70 border-emerald-400 ring-1 ring-emerald-300'
+                              : 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300 hover:bg-slate-50'
                           }`}
                         >
                           <div className="space-y-1 min-w-0">
@@ -11253,7 +11278,10 @@ export default function App() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div
+                            className="flex items-center gap-1 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <button
                               type="button"
                               onClick={() => handleMoveSection(idx, -1)}
@@ -11274,6 +11302,7 @@ export default function App() {
                               type="button"
                               onClick={() => loadSectionIntoForm(sec)}
                               className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600"
+                              title="Edit section"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -11281,6 +11310,7 @@ export default function App() {
                               type="button"
                               onClick={() => handleDeleteSection(sec.id)}
                               className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600"
+                              title="Delete section"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
