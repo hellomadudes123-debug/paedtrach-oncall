@@ -10087,43 +10087,43 @@ export default function App() {
                     OUR TEAM &amp; CONTRIBUTORS
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                    The Clinicians Behind PaedTraches
+                    The People Behind PaedTraches
                   </h2>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {aboutUs.teamMembers.map((member) => (
                     <div
                       key={member.id}
-                      className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs flex flex-col gap-4"
+                      className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs flex flex-col"
                     >
-                      <div className="flex items-center gap-3.5">
-                        {member.photoUrl ? (
-                          <div className="w-16 h-16 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50">
-                            <OfflineImage
-                              src={member.photoUrl}
-                              alt={member.name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                            <Users className="w-7 h-7" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="text-base font-bold text-slate-900 truncate">
+                      {member.photoUrl ? (
+                        <div className="w-full h-64 sm:h-72 bg-slate-100 border-b border-slate-100 overflow-hidden">
+                          <OfflineImage
+                            src={member.photoUrl}
+                            alt={member.name}
+                            className="w-full h-full object-cover object-top block"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full h-52 bg-emerald-50/70 border-b border-emerald-100 text-emerald-600 flex items-center justify-center">
+                          <Users className="w-12 h-12" />
+                        </div>
+                      )}
+                      <div className="p-5 flex flex-col gap-2.5 flex-1">
+                        <div>
+                          <h3 className="text-lg font-bold text-slate-900">
                             {member.name}
                           </h3>
-                          <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                          <p className="text-xs sm:text-sm font-semibold text-emerald-700 mt-0.5">
                             {member.role}
                           </p>
                         </div>
+                        {member.bio && (
+                          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            {member.bio}
+                          </p>
+                        )}
                       </div>
-                      {member.bio && (
-                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                          {member.bio}
-                        </p>
-                      )}
                     </div>
                   ))}
                 </div>
@@ -12718,7 +12718,7 @@ export default function App() {
                         <span>About Us Page Editor</span>
                       </h2>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Customise your About Us story, upload a founder/team hero photo, edit key highlights, add contributors, and build a photo gallery.
+                        Customise your About Us story, upload a main page photo, edit key highlights, add contributors, and build a photo gallery.
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -12804,18 +12804,18 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Hero / Founder Photo Uploader */}
+                  {/* Main Page Photo Uploader */}
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <ImageIcon className="w-4 h-4 text-emerald-600" />
-                        <span>Photo</span>
+                        <span>Main Page Photo</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <label className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
                           <Upload className="w-3.5 h-3.5" />
                           <span>
-                            {aboutUsDraft.heroImageUrl ? 'Replace Photo' : 'Upload Hero Photo'}
+                            {aboutUsDraft.heroImageUrl ? 'Replace Photo' : 'Upload Photo'}
                           </span>
                           <input
                             type="file"
@@ -12850,7 +12850,7 @@ export default function App() {
                         <div className="sm:col-span-4 rounded-xl overflow-hidden border border-slate-200 bg-white">
                           <img
                             src={aboutUsDraft.heroImageUrl}
-                            alt="Hero preview"
+                            alt="Main page photo preview"
                             className="w-full h-36 object-cover block"
                           />
                         </div>
@@ -12865,7 +12865,7 @@ export default function App() {
                           onChange={(e) =>
                             setAboutUsDraft({ ...aboutUsDraft, heroImageCaption: e.target.value })
                           }
-                          placeholder="e.g. Dr. ..., Founder of PaedTraches"
+                          placeholder="e.g. PaedTraches Clinical Education & Airway Safety"
                           className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
                         />
                       </div>
