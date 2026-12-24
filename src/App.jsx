@@ -10087,7 +10087,7 @@ export default function App() {
                     OUR TEAM &amp; CONTRIBUTORS
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-                    The People Behind PaedTraches
+                    The Clinicians Behind PaedTraches
                   </h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
