@@ -186,6 +186,107 @@ const getEmbedVideoInfo = (url = '') => {
   return { type: 'link', src: url };
 };
 
+const formatVideoDuration = (seconds) => {
+  const secs = Math.round(Number(seconds));
+  if (!Number.isFinite(secs) || secs <= 0) return '';
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
+const readVideoDurationFromSrc = (src) =>
+  new Promise((resolve) => {
+    if (!src || typeof document === 'undefined') {
+      resolve('');
+      return;
+    }
+    const video = document.createElement('video');
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      video.removeAttribute('src');
+      try {
+        video.load();
+      } catch {
+        // ignore
+      }
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(''), 4500);
+    video.preload = 'metadata';
+    video.muted = true;
+    video.onloadedmetadata = () => {
+      clearTimeout(timer);
+      finish(formatVideoDuration(video.duration));
+    };
+    video.onerror = () => {
+      clearTimeout(timer);
+      finish('');
+    };
+    video.src = src;
+  });
+
+const fetchVideoMetadataFromUrl = async (rawUrl = '') => {
+  const url = String(rawUrl).trim();
+  if (!url || !/^https?:\/\//i.test(url)) return { title: '', duration: '' };
+
+  // Vimeo oEmbed returns both title and duration (in seconds)
+  if (/vimeo\.com/i.test(url)) {
+    try {
+      const res = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`);
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          title: data?.title || '',
+          duration: data?.duration ? formatVideoDuration(data.duration) : ''
+        };
+      }
+    } catch {
+      // ignore network/CORS errors
+    }
+  }
+
+  // YouTube oEmbed returns title (duration isn't exposed by public YouTube oEmbed)
+  if (/(?:youtube\.com|youtu\.be)/i.test(url)) {
+    try {
+      const res = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        return { title: data?.title || '', duration: '' };
+      }
+    } catch {
+      try {
+        const res2 = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        if (res2.ok) {
+          const data2 = await res2.json();
+          return { title: data2?.title || '', duration: '' };
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // Direct MP4/WebM/MOV URL: read duration from video metadata
+  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url) || url.includes('firebasestorage.googleapis.com')) {
+    const duration = await readVideoDurationFromSrc(url);
+    const filePart = decodeURIComponent(url.split('?')[0].split('/').pop() || '')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[-_]+/g, ' ')
+      .trim();
+    return { title: filePart, duration };
+  }
+
+  return { title: '', duration: '' };
+};
+
 const renderInlineBold = (text = '') => {
   const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
@@ -5279,6 +5380,18 @@ export default function App() {
     setUploadingMediaType(mediaKind);
     setUploadProgressPct(0);
 
+    let detectedLocalDurationPromise = Promise.resolve('');
+    if (mediaKind === 'video') {
+      try {
+        const tempObjUrl = URL.createObjectURL(file);
+        detectedLocalDurationPromise = readVideoDurationFromSrc(tempObjUrl).finally(() => {
+          URL.revokeObjectURL(tempObjUrl);
+        });
+      } catch {
+        detectedLocalDurationPromise = Promise.resolve('');
+      }
+    }
+
     const safeFileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
     const fileRef = storageRef(
       storage,
@@ -5324,6 +5437,12 @@ export default function App() {
           setNewImageDraft({ title: '', caption: '', url: '' });
           notifyCms('Photo uploaded to Cloud Storage & attached to section!');
         } else {
+          const detectedDuration = await detectedLocalDurationPromise;
+          const finalDuration =
+            detectedDuration ||
+            (newVideoDraft.duration.trim() && newVideoDraft.duration.trim() !== '03:00'
+              ? newVideoDraft.duration.trim()
+              : 'Video Clip');
           setSectionForm((prev) => ({
             ...prev,
             videos: [
@@ -5331,7 +5450,7 @@ export default function App() {
               {
                 id: `vid-${Date.now()}`,
                 title: newVideoDraft.title.trim() || cleanTitle,
-                duration: newVideoDraft.duration.trim() || 'Video Clip',
+                duration: finalDuration,
                 url: downloadUrl,
                 description:
                   newVideoDraft.description.trim() || 'Uploaded clinical training video.',
@@ -5346,7 +5465,9 @@ export default function App() {
             description: '',
             transcript: ''
           });
-          notifyCms('Video uploaded to Cloud Storage & attached to section!');
+          notifyCms(
+            `Video uploaded${detectedDuration ? ` (${detectedDuration})` : ''} & attached — click "Update Section & Sync" to publish!`
+          );
         }
         setUploadingMediaType(null);
         setUploadProgressPct(0);
@@ -11891,9 +12012,23 @@ export default function App() {
                               <input
                                 type="text"
                                 value={newVideoDraft.url}
-                                onChange={(e) =>
-                                  setNewVideoDraft({ ...newVideoDraft, url: e.target.value })
-                                }
+                                onChange={(e) => {
+                                  const nextUrl = e.target.value;
+                                  setNewVideoDraft((prev) => ({ ...prev, url: nextUrl }));
+                                  if (/^https?:\/\//i.test(nextUrl.trim())) {
+                                    fetchVideoMetadataFromUrl(nextUrl.trim()).then((meta) => {
+                                      if (!meta.title && !meta.duration) return;
+                                      setNewVideoDraft((prev) => {
+                                        if (prev.url.trim() !== nextUrl.trim()) return prev;
+                                        return {
+                                          ...prev,
+                                          title: prev.title.trim() ? prev.title : meta.title || prev.title,
+                                          duration: meta.duration || prev.duration
+                                        };
+                                      });
+                                    });
+                                  }
+                                }}
                                 placeholder="Paste YouTube / Vimeo URL"
                                 className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
                               />
