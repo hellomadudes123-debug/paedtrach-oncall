@@ -1,6 +1,6 @@
 // PaedTraches Offline-First Shift Cache Service Worker
 // Designed for reliable loading on Eduroam, NHS Wi-Fi, ambulances & zero-signal offline shifts.
-const CACHE_NAME = 'paedtraches-shell-v2';
+const CACHE_NAME = 'paedtraches-shell-v3';
 const MEDIA_CACHE_NAME = 'paedtraches-media-v1';
 const APP_SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
@@ -33,7 +33,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // Cache-first for all images (including cross-origin Firebase Storage / Tube ID photos)
-  // so Tube ID & learning reference photos always render offline without Wi-Fi or mobile data.
   if (request.destination === 'image') {
     event.respondWith(
       caches.open(MEDIA_CACHE_NAME).then((cache) =>
@@ -54,7 +53,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Never intercept non-image cross-origin requests (Firebase Auth/Firestore, YouTube, NHS links)
-  // so hospital/university proxies handle them natively without SW interference.
   if (url.origin !== self.location.origin) return;
 
   // Navigation requests: Network-first with fast offline fallback to cached app shell
@@ -74,18 +72,34 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin static assets (/assets/*.js, *.css, *.svg): Cache-first with network update
+  // Guard: never cache an HTML fallback response (text/html) as a JS/CSS asset
   event.respondWith(
     caches.match(request).then((cached) => {
+      const isScriptOrStyle =
+        request.destination === 'script' ||
+        request.destination === 'style' ||
+        /\.(js|mjs|css)(\?.*)?$/i.test(url.pathname);
+
+      const isValidAssetResponse = (res) => {
+        if (!res || !res.ok || res.type !== 'basic') return false;
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (isScriptOrStyle && ct.includes('text/html')) return false;
+        return true;
+      };
+
+      const validCached = cached && isValidAssetResponse(cached) ? cached : null;
+
       const networkFetch = fetch(request)
         .then((res) => {
-          if (res && res.ok && res.type === 'basic') {
+          if (isValidAssetResponse(res)) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || networkFetch;
+        .catch(() => validCached);
+
+      return validCached || networkFetch;
     })
   );
 });
