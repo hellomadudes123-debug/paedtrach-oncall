@@ -3552,7 +3552,7 @@ export default function App() {
   const [editingVideoId, setEditingVideoId] = useState(null);
   const [newVideoDraft, setNewVideoDraft] = useState({
     title: '',
-    duration: '03:00',
+    duration: '',
     url: '',
     description: '',
     transcript: ''
@@ -5275,7 +5275,7 @@ export default function App() {
     setNewImageDraft({ title: '', caption: '', url: '' });
     setNewVideoDraft({
       title: '',
-      duration: '03:00',
+      duration: '',
       url: '',
       description: '',
       transcript: ''
@@ -5460,7 +5460,7 @@ export default function App() {
           }));
           setNewVideoDraft({
             title: '',
-            duration: '03:00',
+            duration: '',
             url: '',
             description: '',
             transcript: ''
@@ -5612,7 +5612,7 @@ export default function App() {
     const vidItem = {
       id: editingVideoId || `vid-${Date.now()}`,
       title: newVideoDraft.title.trim() || 'Clinical Training Video',
-      duration: newVideoDraft.duration.trim() || '03:00',
+      duration: newVideoDraft.duration.trim() || '',
       url: newVideoDraft.url.trim() || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       description: newVideoDraft.description.trim() || 'Clinical training video walkthrough.',
       transcript: newVideoDraft.transcript.trim() || ''
@@ -5627,7 +5627,7 @@ export default function App() {
     setEditingVideoId(null);
     setNewVideoDraft({
       title: '',
-      duration: '03:00',
+      duration: '',
       url: '',
       description: '',
       transcript: ''
@@ -5779,7 +5779,7 @@ export default function App() {
         const pendingVid = {
           id: editingVideoId || `vid-${Date.now()}`,
           title: newVideoDraft.title.trim() || 'Clinical Training Video',
-          duration: newVideoDraft.duration.trim() || '03:00',
+          duration: newVideoDraft.duration.trim() || '',
           url: newVideoDraft.url.trim(),
           description: newVideoDraft.description.trim() || 'Clinical training video walkthrough.',
           transcript: newVideoDraft.transcript.trim() || ''
@@ -5807,7 +5807,7 @@ export default function App() {
     setNewImageDraft({ title: '', caption: '', url: '' });
     setNewVideoDraft({
       title: '',
-      duration: '03:00',
+      duration: '',
       url: '',
       description: '',
       transcript: ''
@@ -11934,7 +11934,8 @@ export default function App() {
                                 >
                                   <div className="min-w-0">
                                     <div className="font-semibold text-slate-800 truncate">
-                                      {vid.title} ({vid.duration})
+                                      {vid.title}
+                                      {vid.duration ? ` (${vid.duration})` : ''}
                                     </div>
                                     {vid.url && (
                                       <div className="text-[11px] text-slate-500 truncate">
@@ -11949,7 +11950,7 @@ export default function App() {
                                         setEditingVideoId(vid.id);
                                         setNewVideoDraft({
                                           title: vid.title || '',
-                                          duration: vid.duration || '03:00',
+                                          duration: vid.duration || '',
                                           url: vid.url || '',
                                           description: vid.description || '',
                                           transcript: vid.transcript || ''
@@ -11967,7 +11968,7 @@ export default function App() {
                                           setEditingVideoId(null);
                                           setNewVideoDraft({
                                             title: '',
-                                            duration: '03:00',
+                                            duration: '',
                                             url: '',
                                             description: '',
                                             transcript: ''
@@ -12046,7 +12047,7 @@ export default function App() {
                                     setEditingVideoId(null);
                                     setNewVideoDraft({
                                       title: '',
-                                      duration: '03:00',
+                                      duration: '',
                                       url: '',
                                       description: '',
                                       transcript: ''
