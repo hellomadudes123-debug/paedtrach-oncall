@@ -412,6 +412,50 @@ const INITIAL_SITE_NOTICES = {
 
 const INITIAL_ADMIN_USERS = [];
 
+const INITIAL_ABOUT_US = {
+  eyebrow: 'ABOUT US',
+  headline: 'Built by practising clinicians for rapid, reliable paediatric airway education',
+  subheadline:
+    'PaedTraches.co.uk is an independent, open-access clinical education and bedside reference platform supporting paramedics, ENT trainees, anaesthetists, paediatricians, and emergency clinicians.',
+  heroImageUrl: '',
+  heroImageCaption: 'PaedTraches Clinical Education & Airway Safety',
+  story: `PaedTraches began as a practical bedside project to bridge the gap between national paediatric tracheostomy guidance and real-world on-call emergencies. When managing a distressed child with a tracheostomy in a high-pressure environment, clinicians need clear, visual, step-by-step pathways rather than dense text documents.
+
+What started as a focused clinical reference has grown into a comprehensive learning platform combining interactive NTSP emergency algorithms, offline-ready hardware identification, structured CPD learning modules, and hands-on procedural simulation.
+
+We remain independent and mission-driven with one clear goal: **to make high-quality paediatric airway education accessible, practical, and free at the point of care for every clinician.**`,
+  pillars: [
+    {
+      id: 'pil-1',
+      title: 'Built for Every Clinical Setting',
+      description:
+        'Designed to work seamlessly on the ward, in A&E resus, in community care, and offline in rural ambulance shifts.'
+    },
+    {
+      id: 'pil-2',
+      title: 'Written & Reviewed by Clinicians',
+      description:
+        'Aligned with National Tracheostomy Safety Project (NTSP), DAS, and Resuscitation Council UK standards.'
+    },
+    {
+      id: 'pil-3',
+      title: 'Free, Open-Access & Independent',
+      description:
+        'Zero paywalls, zero patient identifiable data, and free downloadable CPD certificates for your appraisal portfolio.'
+    }
+  ],
+  teamMembers: [
+    {
+      id: 'tm-1',
+      name: 'Clinical Airway Lead',
+      role: 'Founder & Paediatric ENT / Airway Educator',
+      bio: 'Practising UK clinician passionate about improving paediatric tracheostomy safety and accessible digital medical education.',
+      photoUrl: ''
+    }
+  ],
+  galleryPhotos: []
+};
+
 const INITIAL_AUDIT_LOGS = [
   {
     id: 'aud-1',
@@ -2836,6 +2880,15 @@ export default function App() {
     }
   });
 
+  const [aboutUs, setAboutUs] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pt_about_us_v1');
+      return saved ? { ...INITIAL_ABOUT_US, ...JSON.parse(saved) } : INITIAL_ABOUT_US;
+    } catch {
+      return INITIAL_ABOUT_US;
+    }
+  });
+
   const [adminUsers, setAdminUsers] = useState(() => {
     try {
       const saved = localStorage.getItem('pt_admin_users_v1');
@@ -2868,7 +2921,8 @@ export default function App() {
         idbRes,
         idbNotices,
         idbCats,
-        idbSimEnabled
+        idbSimEnabled,
+        idbAboutUs
       ] = await Promise.all([
         idbGetOfflineData('pt_tube_hw_v2'),
         idbGetOfflineData('pt_pathways_classic_v4'),
@@ -2877,7 +2931,8 @@ export default function App() {
         idbGetOfflineData('pt_ext_res_v1'),
         idbGetOfflineData('pt_site_notices_v1'),
         idbGetOfflineData('pt_module_cats_v1'),
-        idbGetOfflineData('pt_sim_enabled_v1')
+        idbGetOfflineData('pt_sim_enabled_v1'),
+        idbGetOfflineData('pt_about_us_v1')
       ]);
       if (!active || cloudSyncedRef.current) return;
       if (Array.isArray(idbHw) && idbHw.length > 0) {
@@ -2904,6 +2959,9 @@ export default function App() {
       if (typeof idbSimEnabled === 'boolean') {
         setSimulationEnabled(idbSimEnabled);
       }
+      if (idbAboutUs && typeof idbAboutUs === 'object') {
+        setAboutUs({ ...INITIAL_ABOUT_US, ...idbAboutUs });
+      }
     })();
     return () => {
       active = false;
@@ -2921,6 +2979,7 @@ export default function App() {
     safeLocalSet('pt_web_fb_v1', filterWithinSixMonths(websiteFeedbackLogs));
     safeLocalSet('pt_ext_res_v1', externalResources);
     safeLocalSet('pt_site_notices_v1', siteNotices);
+    safeLocalSet('pt_about_us_v1', aboutUs);
     safeLocalSet('pt_admin_users_v1', adminUsers);
     safeLocalSet('pt_audit_logs_v1', auditLogs.slice(0, 40));
 
@@ -2932,6 +2991,7 @@ export default function App() {
     idbPutOfflineData('pt_sims_v3', procedureSims);
     idbPutOfflineData('pt_ext_res_v1', externalResources);
     idbPutOfflineData('pt_site_notices_v1', siteNotices);
+    idbPutOfflineData('pt_about_us_v1', aboutUs);
 
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       const externalImgUrls = collectAppImageUrls(tubeHardwareList, learningModules);
@@ -2950,6 +3010,7 @@ export default function App() {
     websiteFeedbackLogs,
     externalResources,
     siteNotices,
+    aboutUs,
     adminUsers,
     auditLogs
   ]);
@@ -3313,6 +3374,22 @@ export default function App() {
   useEffect(() => {
     setNoticesDraft(siteNotices);
   }, [siteNotices]);
+
+  const [aboutUsDraft, setAboutUsDraft] = useState(aboutUs);
+  const [newTeamMemberForm, setNewTeamMemberForm] = useState({
+    name: '',
+    role: '',
+    bio: '',
+    photoUrl: ''
+  });
+  const [newGalleryPhotoForm, setNewGalleryPhotoForm] = useState({
+    caption: '',
+    url: ''
+  });
+
+  useEffect(() => {
+    setAboutUsDraft(aboutUs);
+  }, [aboutUs]);
 
   const notifyCms = (msg) => {
     setCmsNotification(msg);
@@ -3726,6 +3803,12 @@ export default function App() {
                 setSiteNotices({ ...INITIAL_SITE_NOTICES, ...parsedNotices });
               }
             }
+            if (data.aboutUsJson) {
+              const parsedAbout = JSON.parse(data.aboutUsJson);
+              if (parsedAbout && typeof parsedAbout === 'object') {
+                setAboutUs({ ...INITIAL_ABOUT_US, ...parsedAbout });
+              }
+            }
             if (data.adminUsersJson) {
               const parsedAdmins = JSON.parse(data.adminUsersJson);
               if (Array.isArray(parsedAdmins) && parsedAdmins.length > 0) {
@@ -3796,6 +3879,9 @@ export default function App() {
       }
       if (overrides.siteNotices) {
         payload.siteNoticesJson = JSON.stringify(overrides.siteNotices);
+      }
+      if (overrides.aboutUs) {
+        payload.aboutUsJson = JSON.stringify(overrides.aboutUs);
       }
       if (overrides.adminUsers) {
         payload.adminUsersJson = JSON.stringify(overrides.adminUsers);
@@ -5970,6 +6056,62 @@ export default function App() {
     notifyCms('Restored default UK governance & footer notices.');
   };
 
+  const handleSaveAboutUs = (e) => {
+    e.preventDefault();
+    const cleaned = {
+      ...INITIAL_ABOUT_US,
+      ...aboutUsDraft,
+      eyebrow: (aboutUsDraft.eyebrow || '').trim() || 'ABOUT US',
+      headline: (aboutUsDraft.headline || '').trim() || INITIAL_ABOUT_US.headline,
+      subheadline: (aboutUsDraft.subheadline || '').trim(),
+      heroImageCaption: (aboutUsDraft.heroImageCaption || '').trim(),
+      story: (aboutUsDraft.story || '').trim(),
+      pillars: Array.isArray(aboutUsDraft.pillars) ? aboutUsDraft.pillars : [],
+      teamMembers: Array.isArray(aboutUsDraft.teamMembers) ? aboutUsDraft.teamMembers : [],
+      galleryPhotos: Array.isArray(aboutUsDraft.galleryPhotos) ? aboutUsDraft.galleryPhotos : []
+    };
+    setAboutUs(cleaned);
+    appendAuditEntry('Updated About Us page content & photos', { aboutUs: cleaned });
+    notifyCms('About Us page published & synced to Cloud!');
+  };
+
+  const handleResetAboutUs = () => {
+    setAboutUs(INITIAL_ABOUT_US);
+    setAboutUsDraft(INITIAL_ABOUT_US);
+    appendAuditEntry('Reset About Us page to default content', { aboutUs: INITIAL_ABOUT_US });
+    notifyCms('Restored default About Us content.');
+  };
+
+  const handleAddTeamMember = () => {
+    if (!newTeamMemberForm.name.trim()) return;
+    const member = {
+      id: `tm-${Date.now()}`,
+      name: newTeamMemberForm.name.trim(),
+      role: newTeamMemberForm.role.trim() || 'Clinical Contributor',
+      bio: newTeamMemberForm.bio.trim(),
+      photoUrl: newTeamMemberForm.photoUrl || ''
+    };
+    setAboutUsDraft((prev) => ({
+      ...prev,
+      teamMembers: [...(prev.teamMembers || []), member]
+    }));
+    setNewTeamMemberForm({ name: '', role: '', bio: '', photoUrl: '' });
+  };
+
+  const handleAddGalleryPhoto = () => {
+    if (!newGalleryPhotoForm.url) return;
+    const photo = {
+      id: `gal-${Date.now()}`,
+      url: newGalleryPhotoForm.url,
+      caption: newGalleryPhotoForm.caption.trim()
+    };
+    setAboutUsDraft((prev) => ({
+      ...prev,
+      galleryPhotos: [...(prev.galleryPhotos || []), photo]
+    }));
+    setNewGalleryPhotoForm({ caption: '', url: '' });
+  };
+
   const handleAdminSignOut = async () => {
     setIsAdminSignedIn(false);
     setCurrentAdminUser(null);
@@ -6053,6 +6195,20 @@ export default function App() {
               }`}
             >
               Learning
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTopTab('about');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                activeTopTab === 'about'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              About Us
             </button>
           </nav>
 
@@ -9819,6 +9975,193 @@ export default function App() {
         )}
 
         {/* ==========================================
+            2D. PUBLIC ABOUT US PAGE (TEACHMESERIES STYLE)
+           ========================================== */}
+        {activeTopTab === 'about' && (
+          <div className="space-y-10 sm:space-y-12 max-w-6xl mx-auto">
+            {/* Editorial Hero & Founder/Team Story */}
+            <section className="bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200/90 shadow-sm">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className={aboutUs.heroImageUrl ? 'lg:col-span-7 space-y-5' : 'lg:col-span-12 space-y-5'}>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{aboutUs.eyebrow || 'ABOUT US'}</span>
+                  </div>
+
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                    {aboutUs.headline}
+                  </h1>
+
+                  {aboutUs.subheadline && (
+                    <p className="text-base sm:text-lg text-slate-600 font-medium leading-relaxed">
+                      {aboutUs.subheadline}
+                    </p>
+                  )}
+
+                  {aboutUs.story && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <RichFormattedText text={aboutUs.story} />
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTopTab('pathways');
+                        setActivePathwayId(null);
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition inline-flex items-center gap-1.5"
+                    >
+                      <span>Explore On-Call Pathways</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTopTab('learning');
+                        setLearningSectionTab('modules');
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition"
+                    >
+                      View Learning Modules
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowWebsiteFeedbackModal(true)}
+                      className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition"
+                    >
+                      Get In Touch
+                    </button>
+                  </div>
+                </div>
+
+                {aboutUs.heroImageUrl && (
+                  <div className="lg:col-span-5 space-y-2.5">
+                    <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-md">
+                      <OfflineImage
+                        src={aboutUs.heroImageUrl}
+                        alt={aboutUs.heroImageCaption || aboutUs.headline}
+                        className="w-full h-auto max-h-[420px] object-cover block"
+                      />
+                    </div>
+                    {aboutUs.heroImageCaption && (
+                      <p className="text-xs text-slate-500 text-center font-medium">
+                        {aboutUs.heroImageCaption}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* 3 Mission / Impact Pillars */}
+            {Array.isArray(aboutUs.pillars) && aboutUs.pillars.length > 0 && (
+              <section className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                {aboutUs.pillars.map((pil, idx) => (
+                  <div
+                    key={pil.id || idx}
+                    className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-2xs space-y-2.5"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-extrabold text-sm">
+                      {idx + 1}
+                    </div>
+                    <h2 className="text-base font-bold text-slate-900">{pil.title}</h2>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {pil.description}
+                    </p>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {/* Team / Contributors Section */}
+            {Array.isArray(aboutUs.teamMembers) && aboutUs.teamMembers.length > 0 && (
+              <section className="space-y-5">
+                <div className="space-y-1">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                    OUR TEAM &amp; CONTRIBUTORS
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                    The Clinicians Behind PaedTraches
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {aboutUs.teamMembers.map((member) => (
+                    <div
+                      key={member.id}
+                      className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs flex flex-col gap-4"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        {member.photoUrl ? (
+                          <div className="w-16 h-16 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50">
+                            <OfflineImage
+                              src={member.photoUrl}
+                              alt={member.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+                            <Users className="w-7 h-7" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="text-base font-bold text-slate-900 truncate">
+                            {member.name}
+                          </h3>
+                          <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                            {member.role}
+                          </p>
+                        </div>
+                      </div>
+                      {member.bio && (
+                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                          {member.bio}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Optional Photo Gallery */}
+            {Array.isArray(aboutUs.galleryPhotos) && aboutUs.galleryPhotos.length > 0 && (
+              <section className="space-y-5">
+                <div className="space-y-1">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                    IN PICTURES
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+                    Teaching, Training &amp; Clinical Education
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {aboutUs.galleryPhotos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-2xs"
+                    >
+                      <OfflineImage
+                        src={photo.url}
+                        alt={photo.caption || 'PaedTraches photo'}
+                        className="w-full h-56 object-cover block"
+                      />
+                      {photo.caption && (
+                        <div className="p-3.5 text-xs text-slate-600 font-medium">
+                          {photo.caption}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ==========================================
             3. FULL-SCREEN ADMIN CONTENT MANAGER (STRICT FIREBASE AUTH REQUIRED)
            ========================================== */}
         {activeTopTab === 'admin' && !(isAdminSignedIn && fbUser && !fbUser.isAnonymous) && (
@@ -10060,6 +10403,7 @@ export default function App() {
                   label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
                 },
                 { id: 'resources', label: `Resources (${externalResources.length})` },
+                { id: 'about', label: 'About Us' },
                 { id: 'notices', label: 'Site Notices' },
                 { id: 'team', label: `Team & Account (${adminUsers.length})` }
               ].map((t) => (
@@ -12357,6 +12701,447 @@ export default function App() {
                   ))}
                 </div>
               </div>
+            )}
+
+            {/* ADMIN TAB: ABOUT US PAGE EDITOR (TEACHMESERIES STYLE) */}
+            {adminTab === 'about' && (
+              <form onSubmit={handleSaveAboutUs} className="space-y-6">
+                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-emerald-600" />
+                        <span>About Us Page Editor</span>
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Customise your About Us story, upload a founder/team hero photo, edit key highlights, add contributors, and build a photo gallery.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTopTab('about');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Live Page</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetAboutUs}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Defaults</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-3">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Eyebrow Badge
+                      </label>
+                      <input
+                        type="text"
+                        value={aboutUsDraft.eyebrow || ''}
+                        onChange={(e) =>
+                          setAboutUsDraft({ ...aboutUsDraft, eyebrow: e.target.value })
+                        }
+                        placeholder="ABOUT US"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-9">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Main Headline *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={aboutUsDraft.headline || ''}
+                        onChange={(e) =>
+                          setAboutUsDraft({ ...aboutUsDraft, headline: e.target.value })
+                        }
+                        placeholder="e.g. I'm Dr. ..., a practising clinician and medical educator"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Subheadline / Intro Summary
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={aboutUsDraft.subheadline || ''}
+                      onChange={(e) =>
+                        setAboutUsDraft({ ...aboutUsDraft, subheadline: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Our Story (Supports paragraphs, **bold**, and &quot;- &quot; bullet points)
+                    </label>
+                    <textarea
+                      rows={7}
+                      value={aboutUsDraft.story || ''}
+                      onChange={(e) =>
+                        setAboutUsDraft({ ...aboutUsDraft, story: e.target.value })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm leading-relaxed"
+                    />
+                  </div>
+
+                  {/* Hero / Founder Photo Uploader */}
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <ImageIcon className="w-4 h-4 text-emerald-600" />
+                        <span>Hero / Founder Portrait Photo</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <label className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>
+                            {aboutUsDraft.heroImageUrl ? 'Replace Photo' : 'Upload Hero Photo'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                handlePhotoFileUpload(e.target.files[0], (dataUrl) =>
+                                  setAboutUsDraft((prev) => ({ ...prev, heroImageUrl: dataUrl }))
+                                );
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                        {aboutUsDraft.heroImageUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAboutUsDraft({ ...aboutUsDraft, heroImageUrl: '' })
+                            }
+                            className="text-xs font-semibold text-rose-600"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                      {aboutUsDraft.heroImageUrl && (
+                        <div className="sm:col-span-4 rounded-xl overflow-hidden border border-slate-200 bg-white">
+                          <img
+                            src={aboutUsDraft.heroImageUrl}
+                            alt="Hero preview"
+                            className="w-full h-36 object-cover block"
+                          />
+                        </div>
+                      )}
+                      <div className={aboutUsDraft.heroImageUrl ? 'sm:col-span-8' : 'sm:col-span-12'}>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Photo Caption (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={aboutUsDraft.heroImageCaption || ''}
+                          onChange={(e) =>
+                            setAboutUsDraft({ ...aboutUsDraft, heroImageCaption: e.target.value })
+                          }
+                          placeholder="e.g. Dr. ..., Founder of PaedTraches"
+                          className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3 Mission / Highlight Pillars */}
+                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+                  <div className="border-b border-slate-100 pb-2.5">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Key Mission Pillars (3 Cards Below Story)
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {(aboutUsDraft.pillars || []).map((pil, idx) => (
+                      <div
+                        key={pil.id || idx}
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
+                      >
+                        <div className="text-[11px] font-bold text-emerald-700">
+                          Pillar {idx + 1}
+                        </div>
+                        <input
+                          type="text"
+                          value={pil.title}
+                          onChange={(e) =>
+                            setAboutUsDraft((prev) => ({
+                              ...prev,
+                              pillars: prev.pillars.map((p, i) =>
+                                i === idx ? { ...p, title: e.target.value } : p
+                              )
+                            }))
+                          }
+                          placeholder="Pillar title"
+                          className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold"
+                        />
+                        <textarea
+                          rows={3}
+                          value={pil.description}
+                          onChange={(e) =>
+                            setAboutUsDraft((prev) => ({
+                              ...prev,
+                              pillars: prev.pillars.map((p, i) =>
+                                i === idx ? { ...p, description: e.target.value } : p
+                              )
+                            }))
+                          }
+                          placeholder="Short description..."
+                          className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Team & Contributors Manager */}
+                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+                  <div className="border-b border-slate-100 pb-2.5">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Team &amp; Contributors ({(aboutUsDraft.teamMembers || []).length})
+                    </h3>
+                  </div>
+
+                  {(aboutUsDraft.teamMembers || []).length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {(aboutUsDraft.teamMembers || []).map((m) => (
+                        <div
+                          key={m.id}
+                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            {m.photoUrl ? (
+                              <img
+                                src={m.photoUrl}
+                                alt={m.name}
+                                className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+                                <Users className="w-5 h-5" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                {m.name}
+                              </div>
+                              <div className="text-[11px] font-semibold text-emerald-700 truncate">
+                                {m.role}
+                              </div>
+                              {m.bio && (
+                                <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                                  {m.bio}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAboutUsDraft((prev) => ({
+                                ...prev,
+                                teamMembers: prev.teamMembers.filter((x) => x.id !== m.id)
+                              }))
+                            }
+                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <div className="text-xs font-bold text-slate-800">Add Team Member / Contributor</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        value={newTeamMemberForm.name}
+                        onChange={(e) =>
+                          setNewTeamMemberForm({ ...newTeamMemberForm, name: e.target.value })
+                        }
+                        placeholder="Name (e.g. Dr. Jane Smith)"
+                        className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={newTeamMemberForm.role}
+                        onChange={(e) =>
+                          setNewTeamMemberForm({ ...newTeamMemberForm, role: e.target.value })
+                        }
+                        placeholder="Role / Title (e.g. Paediatric ENT Registrar)"
+                        className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={newTeamMemberForm.bio}
+                      onChange={(e) =>
+                        setNewTeamMemberForm({ ...newTeamMemberForm, bio: e.target.value })
+                      }
+                      placeholder="Short clinical bio..."
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <label className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                          <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            {newTeamMemberForm.photoUrl ? '✓ Portrait Attached' : 'Upload Portrait Photo'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files?.[0]) {
+                                handlePhotoFileUpload(e.target.files[0], (dataUrl) =>
+                                  setNewTeamMemberForm((prev) => ({ ...prev, photoUrl: dataUrl }))
+                                );
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                        {newTeamMemberForm.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewTeamMemberForm({ ...newTeamMemberForm, photoUrl: '' })
+                            }
+                            className="text-xs text-rose-600 font-semibold"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddTeamMember}
+                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+                      >
+                        + Add Contributor
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Photo Gallery Manager */}
+                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+                  <div className="border-b border-slate-100 pb-2.5">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Photo Gallery ({(aboutUsDraft.galleryPhotos || []).length})
+                    </h3>
+                  </div>
+
+                  {(aboutUsDraft.galleryPhotos || []).length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {(aboutUsDraft.galleryPhotos || []).map((photo) => (
+                        <div
+                          key={photo.id}
+                          className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 relative group"
+                        >
+                          <img
+                            src={photo.url}
+                            alt={photo.caption || 'Gallery'}
+                            className="w-full h-32 object-cover block"
+                          />
+                          <div className="p-2 flex items-center justify-between gap-2 text-[11px]">
+                            <span className="text-slate-600 truncate">
+                              {photo.caption || 'No caption'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAboutUsDraft((prev) => ({
+                                  ...prev,
+                                  galleryPhotos: prev.galleryPhotos.filter((x) => x.id !== photo.id)
+                                }))
+                              }
+                              className="text-rose-500 hover:text-rose-700 shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <label className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0">
+                      <Upload className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>
+                        {newGalleryPhotoForm.url ? '✓ Photo Ready' : 'Upload Gallery Photo'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files?.[0]) {
+                            handlePhotoFileUpload(e.target.files[0], (dataUrl) =>
+                              setNewGalleryPhotoForm((prev) => ({ ...prev, url: dataUrl }))
+                            );
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={newGalleryPhotoForm.caption}
+                      onChange={(e) =>
+                        setNewGalleryPhotoForm({ ...newGalleryPhotoForm, caption: e.target.value })
+                      }
+                      placeholder="Photo caption (optional)..."
+                      className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={!newGalleryPhotoForm.url}
+                      onClick={handleAddGalleryPhoto}
+                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold shrink-0"
+                    >
+                      + Add to Gallery
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm"
+                  >
+                    Save &amp; Publish About Us Page
+                  </button>
+                </div>
+              </form>
             )}
 
             {/* ADMIN TAB 7: BOTTOM SITE NOTICES, FOOTER & LEGAL GOVERNANCE EDITOR */}
