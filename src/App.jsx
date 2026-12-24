@@ -3446,6 +3446,8 @@ export default function App() {
   });
   const [newTableRowDraft, setNewTableRowDraft] = useState({ label: '', value: '' });
   const [newImageDraft, setNewImageDraft] = useState({ title: '', caption: '', url: '' });
+  const [editingImageId, setEditingImageId] = useState(null);
+  const [editingVideoId, setEditingVideoId] = useState(null);
   const [newVideoDraft, setNewVideoDraft] = useState({
     title: '',
     duration: '03:00',
@@ -5453,9 +5455,12 @@ export default function App() {
   };
 
   const handleAddImageToSectionForm = () => {
-    if (!newImageDraft.title.trim() && !newImageDraft.url.trim()) return;
+    if (!newImageDraft.title.trim() && !newImageDraft.url.trim()) {
+      notifyCms('Please enter a photo title or paste an image URL first.');
+      return;
+    }
     const imgItem = {
-      id: `img-${Date.now()}`,
+      id: editingImageId || `img-${Date.now()}`,
       title: newImageDraft.title.trim() || 'Clinical Diagram / Photo',
       caption: newImageDraft.caption.trim() || '',
       url:
@@ -5464,16 +5469,22 @@ export default function App() {
     };
     setSectionForm((prev) => ({
       ...prev,
-      images: [...prev.images, imgItem]
+      images: editingImageId
+        ? prev.images.map((i) => (i.id === editingImageId ? imgItem : i))
+        : [...prev.images, imgItem]
     }));
+    setEditingImageId(null);
     setNewImageDraft({ title: '', caption: '', url: '' });
   };
 
   const handleAddVideoToSectionForm = () => {
-    if (!newVideoDraft.title.trim()) return;
+    if (!newVideoDraft.title.trim() && !newVideoDraft.url.trim()) {
+      notifyCms('Please paste a YouTube / Vimeo / video URL or enter a video title first.');
+      return;
+    }
     const vidItem = {
-      id: `vid-${Date.now()}`,
-      title: newVideoDraft.title.trim(),
+      id: editingVideoId || `vid-${Date.now()}`,
+      title: newVideoDraft.title.trim() || 'Clinical Training Video',
       duration: newVideoDraft.duration.trim() || '03:00',
       url: newVideoDraft.url.trim() || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       description: newVideoDraft.description.trim() || 'Clinical training video walkthrough.',
@@ -5481,8 +5492,11 @@ export default function App() {
     };
     setSectionForm((prev) => ({
       ...prev,
-      videos: [...prev.videos, vidItem]
+      videos: editingVideoId
+        ? prev.videos.map((v) => (v.id === editingVideoId ? vidItem : v))
+        : [...prev.videos, vidItem]
     }));
+    setEditingVideoId(null);
     setNewVideoDraft({
       title: '',
       duration: '03:00',
@@ -5615,8 +5629,32 @@ export default function App() {
             answer: sectionForm.miniCaseFeedback.trim()
           }
         : undefined,
-      images: sectionForm.images,
-      videos: sectionForm.videos
+      images: (() => {
+        if (!newImageDraft.url.trim()) return sectionForm.images;
+        const pendingImg = {
+          id: editingImageId || `img-${Date.now()}`,
+          title: newImageDraft.title.trim() || 'Clinical Diagram / Photo',
+          caption: newImageDraft.caption.trim() || '',
+          url: newImageDraft.url.trim()
+        };
+        return editingImageId
+          ? sectionForm.images.map((i) => (i.id === editingImageId ? pendingImg : i))
+          : [...sectionForm.images, pendingImg];
+      })(),
+      videos: (() => {
+        if (!newVideoDraft.url.trim()) return sectionForm.videos;
+        const pendingVid = {
+          id: editingVideoId || `vid-${Date.now()}`,
+          title: newVideoDraft.title.trim() || 'Clinical Training Video',
+          duration: newVideoDraft.duration.trim() || '03:00',
+          url: newVideoDraft.url.trim(),
+          description: newVideoDraft.description.trim() || 'Clinical training video walkthrough.',
+          transcript: newVideoDraft.transcript.trim() || ''
+        };
+        return editingVideoId
+          ? sectionForm.videos.map((v) => (v.id === editingVideoId ? pendingVid : v))
+          : [...sectionForm.videos, pendingVid];
+      })()
     };
 
     const nextModules = learningModules.map((m) => {
@@ -5631,6 +5669,8 @@ export default function App() {
     setLearningModules(nextModules);
     syncBundleToCloud({ learningModules: nextModules });
     notifyCms(`Saved section "${secObj.heading}" & synced to Cloud`);
+    setEditingImageId(null);
+    setEditingVideoId(null);
     resetSectionForm();
   };
 
@@ -11735,23 +11775,64 @@ export default function App() {
                               {sectionForm.videos.map((vid) => (
                                 <div
                                   key={vid.id}
-                                  className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs"
+                                  className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border text-xs ${
+                                    editingVideoId === vid.id
+                                      ? 'bg-emerald-50/70 border-emerald-400'
+                                      : 'bg-white border-slate-200'
+                                  }`}
                                 >
-                                  <span className="font-semibold text-slate-800 truncate">
-                                    {vid.title} ({vid.duration})
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setSectionForm((prev) => ({
-                                        ...prev,
-                                        videos: prev.videos.filter((v) => v.id !== vid.id)
-                                      }))
-                                    }
-                                    className="text-slate-400 hover:text-rose-600"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-slate-800 truncate">
+                                      {vid.title} ({vid.duration})
+                                    </div>
+                                    {vid.url && (
+                                      <div className="text-[11px] text-slate-500 truncate">
+                                        {vid.url}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingVideoId(vid.id);
+                                        setNewVideoDraft({
+                                          title: vid.title || '',
+                                          duration: vid.duration || '03:00',
+                                          url: vid.url || '',
+                                          description: vid.description || '',
+                                          transcript: vid.transcript || ''
+                                        });
+                                      }}
+                                      className="p-1 rounded-md hover:bg-slate-100 text-slate-500 hover:text-emerald-700"
+                                      title="Edit video"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (editingVideoId === vid.id) {
+                                          setEditingVideoId(null);
+                                          setNewVideoDraft({
+                                            title: '',
+                                            duration: '03:00',
+                                            url: '',
+                                            description: '',
+                                            transcript: ''
+                                          });
+                                        }
+                                        setSectionForm((prev) => ({
+                                          ...prev,
+                                          videos: prev.videos.filter((v) => v.id !== vid.id)
+                                        }));
+                                      }}
+                                      className="p-1 rounded-md hover:bg-rose-50 text-slate-400 hover:text-rose-600"
+                                      title="Delete video"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
                               ))}
                             </div>
@@ -11783,16 +11864,34 @@ export default function App() {
                                 onChange={(e) =>
                                   setNewVideoDraft({ ...newVideoDraft, url: e.target.value })
                                 }
-                                placeholder="Or paste YouTube / Vimeo URL"
+                                placeholder="Paste YouTube / Vimeo URL"
                                 className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs"
                               />
                               <button
                                 type="button"
                                 onClick={handleAddVideoToSectionForm}
-                                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0"
+                                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
                               >
-                                Add
+                                {editingVideoId ? 'Save' : 'Add'}
                               </button>
+                              {editingVideoId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingVideoId(null);
+                                    setNewVideoDraft({
+                                      title: '',
+                                      duration: '03:00',
+                                      url: '',
+                                      description: '',
+                                      transcript: ''
+                                    });
+                                  }}
+                                  className="px-2 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold shrink-0"
+                                >
+                                  Cancel
+                                </button>
+                              )}
                             </div>
                           </div>
                           <input
