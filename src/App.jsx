@@ -3376,6 +3376,7 @@ export default function App() {
   }, [siteNotices]);
 
   const [aboutUsDraft, setAboutUsDraft] = useState(aboutUs);
+  const [editingTeamMemberId, setEditingTeamMemberId] = useState(null);
   const [newTeamMemberForm, setNewTeamMemberForm] = useState({
     name: '',
     role: '',
@@ -6085,7 +6086,7 @@ export default function App() {
   const handleAddTeamMember = () => {
     if (!newTeamMemberForm.name.trim()) return;
     const member = {
-      id: `tm-${Date.now()}`,
+      id: editingTeamMemberId || `tm-${Date.now()}`,
       name: newTeamMemberForm.name.trim(),
       role: newTeamMemberForm.role.trim() || 'Clinical Contributor',
       bio: newTeamMemberForm.bio.trim(),
@@ -6093,8 +6094,11 @@ export default function App() {
     };
     setAboutUsDraft((prev) => ({
       ...prev,
-      teamMembers: [...(prev.teamMembers || []), member]
+      teamMembers: editingTeamMemberId
+        ? (prev.teamMembers || []).map((m) => (m.id === editingTeamMemberId ? member : m))
+        : [...(prev.teamMembers || []), member]
     }));
+    setEditingTeamMemberId(null);
     setNewTeamMemberForm({ name: '', role: '', bio: '', photoUrl: '' });
   };
 
@@ -12931,7 +12935,11 @@ export default function App() {
                       {(aboutUsDraft.teamMembers || []).map((m) => (
                         <div
                           key={m.id}
-                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3"
+                          className={`p-3.5 rounded-xl border flex items-start justify-between gap-3 transition ${
+                            editingTeamMemberId === m.id
+                              ? 'bg-emerald-50/60 border-emerald-400'
+                              : 'bg-slate-50 border-slate-200'
+                          }`}
                         >
                           <div className="flex items-start gap-3 min-w-0">
                             {m.photoUrl ? (
@@ -12959,25 +12967,52 @@ export default function App() {
                               )}
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAboutUsDraft((prev) => ({
-                                ...prev,
-                                teamMembers: prev.teamMembers.filter((x) => x.id !== m.id)
-                              }))
-                            }
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingTeamMemberId(m.id);
+                                setNewTeamMemberForm({
+                                  name: m.name || '',
+                                  role: m.role || '',
+                                  bio: m.bio || '',
+                                  photoUrl: m.photoUrl || ''
+                                });
+                              }}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-emerald-700 hover:border-emerald-300"
+                              title="Edit profile"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingTeamMemberId === m.id) {
+                                  setEditingTeamMemberId(null);
+                                  setNewTeamMemberForm({ name: '', role: '', bio: '', photoUrl: '' });
+                                }
+                                setAboutUsDraft((prev) => ({
+                                  ...prev,
+                                  teamMembers: prev.teamMembers.filter((x) => x.id !== m.id)
+                                }));
+                              }}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600"
+                              title="Remove profile"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
                   )}
 
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-                    <div className="text-xs font-bold text-slate-800">Add Team Member / Contributor</div>
+                    <div className="text-xs font-bold text-slate-800">
+                      {editingTeamMemberId
+                        ? 'Edit Team Member / Contributor'
+                        : 'Add Team Member / Contributor'}
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
                         type="text"
@@ -13040,13 +13075,27 @@ export default function App() {
                           </button>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={handleAddTeamMember}
-                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
-                      >
-                        + Add Contributor
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {editingTeamMemberId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTeamMemberId(null);
+                              setNewTeamMemberForm({ name: '', role: '', bio: '', photoUrl: '' });
+                            }}
+                            className="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleAddTeamMember}
+                          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+                        >
+                          {editingTeamMemberId ? 'Save Profile Changes' : '+ Add Contributor'}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
