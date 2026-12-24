@@ -12809,7 +12809,7 @@ export default function App() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <ImageIcon className="w-4 h-4 text-emerald-600" />
-                        <span>Hero / Founder Portrait Photo</span>
+                        <span>Photo</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <label className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
