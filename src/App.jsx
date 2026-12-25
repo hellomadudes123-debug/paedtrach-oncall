@@ -12697,17 +12697,19 @@ export default function App() {
                       Turn off to hide Procedure Sim from the public Learning tab while you build or review simulations.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleToggleSimulationEnabled}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
-                      simulationEnabled
-                        ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
-                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
-                    }`}
-                  >
-                    {simulationEnabled ? 'Hide Simulation from Users' : 'Enable Simulation for Users'}
-                  </button>
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={handleToggleSimulationEnabled}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+                        simulationEnabled
+                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                      }`}
+                    >
+                      {simulationEnabled ? 'Hide Simulation from Users' : 'Enable Simulation for Users'}
+                    </button>
+                  )}
                 </div>
 
                 <form
@@ -13040,18 +13042,20 @@ export default function App() {
                             >
                               Overall: {fb.overallRating}/5
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const next = courseFeedbackLogs.filter((x) => x.id !== fb.id);
-                                setCourseFeedbackLogs(next);
-                                syncBundleToCloud({ courseFeedbackLogs: next });
-                              }}
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600"
-                              title="Delete entry"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            {!isClinicalReviewer && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = courseFeedbackLogs.filter((x) => x.id !== fb.id);
+                                  setCourseFeedbackLogs(next);
+                                  syncBundleToCloud({ courseFeedbackLogs: next });
+                                }}
+                                className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600"
+                                title="Delete entry"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))
@@ -13083,17 +13087,19 @@ export default function App() {
                             </div>
                             <p className="text-slate-800">{wf.message}</p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const next = websiteFeedbackLogs.filter((x) => x.id !== wf.id);
-                              setWebsiteFeedbackLogs(next);
-                              syncBundleToCloud({ websiteFeedbackLogs: next });
-                            }}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {!isClinicalReviewer && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = websiteFeedbackLogs.filter((x) => x.id !== wf.id);
+                                setWebsiteFeedbackLogs(next);
+                                syncBundleToCloud({ websiteFeedbackLogs: next });
+                              }}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-rose-600 shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       ))
                     )}
