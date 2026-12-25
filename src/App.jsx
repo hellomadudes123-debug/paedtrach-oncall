@@ -5990,12 +5990,68 @@ export default function App() {
   }, [currentAdminUser, adminUsers, fbUser]);
 
   const isSuperAdmin = activeAdminProfile?.role === 'Clinical Lead (Super Admin)';
+  const isClinicalReviewer = activeAdminProfile?.role === 'Clinical Reviewer';
+  const [reviewNoteDraft, setReviewNoteDraft] = useState({
+    status: 'Needs Revision',
+    text: ''
+  });
 
   useEffect(() => {
-    if (isAdminSignedIn && !isSuperAdmin && (adminTab === 'about' || adminTab === 'notices')) {
+    if (!isAdminSignedIn) return;
+    if (isClinicalReviewer && !['modules', 'feedback', 'team'].includes(adminTab)) {
+      setAdminTab('modules');
+    } else if (!isSuperAdmin && (adminTab === 'about' || adminTab === 'notices')) {
       setAdminTab('pathways');
     }
-  }, [isAdminSignedIn, isSuperAdmin, adminTab]);
+  }, [isAdminSignedIn, isSuperAdmin, isClinicalReviewer, adminTab]);
+
+  const handleAddModuleReviewNote = (e) => {
+    e.preventDefault();
+    if (!adminModule || !reviewNoteDraft.text.trim()) return;
+    const note = {
+      id: `rn-${Date.now()}`,
+      author: activeAdminProfile?.name || 'Clinical Reviewer',
+      role: activeAdminProfile?.role || 'Clinical Reviewer',
+      status: reviewNoteDraft.status || 'General Note',
+      text: reviewNoteDraft.text.trim(),
+      createdAt: new Date().toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    };
+    const nextModules = learningModules.map((m) =>
+      m.id === adminModule.id
+        ? { ...m, reviewNotes: [note, ...(Array.isArray(m.reviewNotes) ? m.reviewNotes : [])] }
+        : m
+    );
+    setLearningModules(nextModules);
+    appendAuditEntry(
+      `Left clinical review note (${note.status}) on "${adminModule.title}"`,
+      { learningModules: nextModules }
+    );
+    setReviewNoteDraft({ status: 'Needs Revision', text: '' });
+    notifyCms('Clinical review note saved & synced!');
+  };
+
+  const handleDeleteModuleReviewNote = (noteId) => {
+    if (!adminModule) return;
+    const nextModules = learningModules.map((m) =>
+      m.id === adminModule.id
+        ? {
+            ...m,
+            reviewNotes: (Array.isArray(m.reviewNotes) ? m.reviewNotes : []).filter(
+              (n) => n.id !== noteId
+            )
+          }
+        : m
+    );
+    setLearningModules(nextModules);
+    syncBundleToCloud({ learningModules: nextModules });
+    notifyCms('Review note resolved & removed.');
+  };
 
   useEffect(() => {
     if (isAdminSignedIn && activeAdminProfile) {
@@ -10572,29 +10628,39 @@ export default function App() {
 
             {/* Admin Tabs Bar */}
             <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap gap-1.5">
-              {[
-                { id: 'pathways', label: `Pathways (${pathways.length})` },
-                { id: 'modules', label: `Modules (${learningModules.length})` },
-                { id: 'tube-id', label: `Tube ID (${tubeHardwareList.length})` },
-                {
-                  id: 'sims',
-                  label: `Procedure Sims (${procedureSims.length}) • ${
-                    simulationEnabled ? 'Live' : 'Hidden'
-                  }`
-                },
-                {
-                  id: 'feedback',
-                  label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
-                },
-                { id: 'resources', label: `Resources (${externalResources.length})` },
-                ...(isSuperAdmin
-                  ? [
-                      { id: 'about', label: 'About Us' },
-                      { id: 'notices', label: 'Site Notices' },
-                      { id: 'team', label: `Team & Account (${adminUsers.length})` }
-                    ]
-                  : [{ id: 'team', label: 'My Account' }])
-              ].map((t) => (
+              {(isClinicalReviewer
+                ? [
+                    { id: 'modules', label: `Review Modules (${learningModules.length})` },
+                    {
+                      id: 'feedback',
+                      label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
+                    },
+                    { id: 'team', label: 'My Account' }
+                  ]
+                : [
+                    { id: 'pathways', label: `Pathways (${pathways.length})` },
+                    { id: 'modules', label: `Modules (${learningModules.length})` },
+                    { id: 'tube-id', label: `Tube ID (${tubeHardwareList.length})` },
+                    {
+                      id: 'sims',
+                      label: `Procedure Sims (${procedureSims.length}) • ${
+                        simulationEnabled ? 'Live' : 'Hidden'
+                      }`
+                    },
+                    {
+                      id: 'feedback',
+                      label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
+                    },
+                    { id: 'resources', label: `Resources (${externalResources.length})` },
+                    ...(isSuperAdmin
+                      ? [
+                          { id: 'about', label: 'About Us' },
+                          { id: 'notices', label: 'Site Notices' },
+                          { id: 'team', label: `Team & Account (${adminUsers.length})` }
+                        ]
+                      : [{ id: 'team', label: 'My Account' }])
+                  ]
+              ).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -11057,15 +11123,170 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowNewModuleModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>+ New Learning Module</span>
-                  </button>
+                  {!isClinicalReviewer && (
+                    <button
+                      type="button"
+                      onClick={() => setShowNewModuleModal(true)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>+ New Learning Module</span>
+                    </button>
+                  )}
                 </div>
+
+                {/* Clinical Review Notes & Feedback Panel (Reviewers leave notes; Editors/Super Admins see & resolve them) */}
+                <div className="bg-white rounded-2xl p-5 border border-sky-200 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <MessageSquarePlus className="w-4 h-4 text-sky-600" />
+                        <span>
+                          Clinical Review Notes for &ldquo;{adminModule.title}&rdquo; (
+                          {(adminModule.reviewNotes || []).length})
+                        </span>
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {isClinicalReviewer
+                          ? 'You are in read-only Clinical Reviewer mode. Review the module below and leave clinical feedback or sign-off notes for the editorial team.'
+                          : 'Notes and feedback left by Clinical Reviewers for this module.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {(adminModule.reviewNotes || []).length > 0 ? (
+                    <div className="space-y-2">
+                      {(adminModule.reviewNotes || []).map((note) => (
+                        <div
+                          key={note.id}
+                          className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3 text-xs"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  note.status === 'Approved / Looks Good'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : note.status === 'Needs Revision'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-sky-50 text-sky-700 border-sky-200'
+                                }`}
+                              >
+                                {note.status}
+                              </span>
+                              <span className="font-bold text-slate-900">{note.author}</span>
+                              <span className="text-[11px] text-slate-400">{note.createdAt}</span>
+                            </div>
+                            <p className="text-slate-700 leading-relaxed">{note.text}</p>
+                          </div>
+                          {(!isClinicalReviewer || note.author === activeAdminProfile?.name) && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteModuleReviewNote(note.id)}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-emerald-700 hover:border-emerald-300 shrink-0"
+                              title="Mark resolved / remove note"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      No clinical review notes on this module yet.
+                    </p>
+                  )}
+
+                  <form onSubmit={handleAddModuleReviewNote} className="space-y-2.5 pt-1">
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <select
+                        value={reviewNoteDraft.status}
+                        onChange={(e) =>
+                          setReviewNoteDraft({ ...reviewNoteDraft, status: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 sm:w-52 shrink-0"
+                      >
+                        <option value="Needs Revision">Needs Revision</option>
+                        <option value="Approved / Looks Good">Approved / Looks Good</option>
+                        <option value="General Note">General Note</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={reviewNoteDraft.text}
+                        onChange={(e) =>
+                          setReviewNoteDraft({ ...reviewNoteDraft, text: e.target.value })
+                        }
+                        placeholder="Leave clinical review feedback, guideline updates, or sign-off note..."
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shrink-0"
+                      >
+                        Post Review Note
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Read-Only Module Content Preview for Clinical Reviewers */}
+                {isClinicalReviewer && (
+                  <div className="space-y-4">
+                    <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                            {adminModule.category || 'Clinical Skills'} • {adminModule.duration}
+                          </span>
+                          <h3 className="text-xl font-bold text-slate-900 mt-0.5">
+                            {adminModule.title}
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openLearningModule(adminModule.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Open Live Learner View</span>
+                        </button>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-600">{adminModule.summary}</p>
+                      {(adminModule.learningObjectives || []).length > 0 && (
+                        <div className="pt-2 border-t border-slate-100">
+                          <div className="text-xs font-bold text-slate-700 mb-1.5">
+                            Learning Objectives:
+                          </div>
+                          <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600">
+                            {adminModule.learningObjectives.map((o, i) => (
+                              <li key={i}>{o}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+
+                    {(adminModule.sections || []).map((sec, idx) => (
+                      <div
+                        key={sec.id || idx}
+                        className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-3"
+                      >
+                        <div className="text-xs font-bold text-slate-400">
+                          Section {idx + 1}
+                        </div>
+                        <h4 className="text-base sm:text-lg font-bold text-slate-900">
+                          {sec.heading}
+                        </h4>
+                        {renderFormattedSectionContent(sec)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {!isClinicalReviewer && (
+                  <>
 
                 {/* Manage Learning Module Categories */}
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
@@ -12231,6 +12452,8 @@ export default function App() {
                     </div>
                   </form>
                 </div>
+                  </>
+                )}
               </div>
             )}
 
