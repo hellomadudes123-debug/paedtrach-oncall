@@ -5989,6 +5989,14 @@ export default function App() {
     );
   }, [currentAdminUser, adminUsers, fbUser]);
 
+  const isSuperAdmin = activeAdminProfile?.role === 'Clinical Lead (Super Admin)';
+
+  useEffect(() => {
+    if (isAdminSignedIn && !isSuperAdmin && (adminTab === 'about' || adminTab === 'notices')) {
+      setAdminTab('pathways');
+    }
+  }, [isAdminSignedIn, isSuperAdmin, adminTab]);
+
   useEffect(() => {
     if (isAdminSignedIn && activeAdminProfile) {
       setOwnProfileForm((prev) => ({
@@ -6102,6 +6110,28 @@ export default function App() {
       return;
     }
 
+    const commitNewAdmin = (createdUser, auditMsg, toastMsg) => {
+      if (db) {
+        setDoc(
+          doc(db, 'artifacts', appId, 'public', 'data', 'admin_team', cleanEmail),
+          createdUser
+        ).catch(() => {});
+      }
+      setAdminUsers((prev) => {
+        const exists = prev.some((u) => u.email.toLowerCase() === cleanEmail);
+        const nextAdmins = exists ? prev : [...prev, createdUser];
+        appendAuditEntry(auditMsg, { adminUsers: nextAdmins });
+        return nextAdmins;
+      });
+      setNewAdminForm({
+        name: '',
+        email: '',
+        role: 'Content Editor',
+        password: ''
+      });
+      notifyCms(toastMsg);
+    };
+
     setAuthLoading(true);
     try {
       let provisionedUid = `adm-${Date.now()}`;
@@ -6113,7 +6143,7 @@ export default function App() {
           newAdminForm.password.trim()
         );
         provisionedUid = userCredential.user.uid;
-        await signOut(secondaryAuth);
+        signOut(secondaryAuth).catch(() => {});
       }
 
       const createdUser = {
@@ -6124,26 +6154,9 @@ export default function App() {
         addedAt: new Date().toISOString().slice(0, 10)
       };
 
-      if (db) {
-        await setDoc(
-          doc(db, 'artifacts', appId, 'public', 'data', 'admin_team', cleanEmail),
-          createdUser
-        ).catch(() => {});
-      }
-
-      const nextAdmins = [...adminUsers, createdUser];
-      setAdminUsers(nextAdmins);
-      appendAuditEntry(
+      commitNewAdmin(
+        createdUser,
         `Added team member ${createdUser.name} (${createdUser.role})`,
-        { adminUsers: nextAdmins }
-      );
-      setNewAdminForm({
-        name: '',
-        email: '',
-        role: 'Content Editor',
-        password: ''
-      });
-      notifyCms(
         `Created encrypted login & team profile for ${createdUser.name}! They can sign in immediately.`
       );
     } catch (err) {
@@ -6155,27 +6168,13 @@ export default function App() {
           role: newAdminForm.role,
           addedAt: new Date().toISOString().slice(0, 10)
         };
-        if (db) {
-          await setDoc(
-            doc(db, 'artifacts', appId, 'public', 'data', 'admin_team', cleanEmail),
-            createdUser
-          ).catch(() => {});
-        }
-        const nextAdmins = [...adminUsers, createdUser];
-        setAdminUsers(nextAdmins);
-        appendAuditEntry(
+        commitNewAdmin(
+          createdUser,
           `Linked existing Firebase account ${createdUser.name} (${createdUser.role}) to team roster`,
-          { adminUsers: nextAdmins }
+          `Added ${createdUser.name} to team roster (existing Firebase Auth account linked).`
         );
-        setNewAdminForm({
-          name: '',
-          email: '',
-          role: 'Content Editor',
-          password: ''
-        });
-        notifyCms(`Added ${createdUser.name} to team roster (existing Firebase Auth account linked).`);
       } else {
-        notifyCms(err?.message || 'Could not create team member account.');
+        notifyCms(`Could not create team member: ${err?.message || err?.code || 'Unknown error'}`);
       }
     } finally {
       setAuthLoading(false);
@@ -10588,9 +10587,13 @@ export default function App() {
                   label: `Feedback & Excel (${courseFeedbackLogs.length + websiteFeedbackLogs.length})`
                 },
                 { id: 'resources', label: `Resources (${externalResources.length})` },
-                { id: 'about', label: 'About Us' },
-                { id: 'notices', label: 'Site Notices' },
-                { id: 'team', label: `Team & Account (${adminUsers.length})` }
+                ...(isSuperAdmin
+                  ? [
+                      { id: 'about', label: 'About Us' },
+                      { id: 'notices', label: 'Site Notices' },
+                      { id: 'team', label: `Team & Account (${adminUsers.length})` }
+                    ]
+                  : [{ id: 'team', label: 'My Account' }])
               ].map((t) => (
                 <button
                   key={t.id}
@@ -10608,9 +10611,16 @@ export default function App() {
             </div>
 
             {cmsNotification && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between">
-                <span>✓ {cmsNotification}</span>
-                <button type="button" onClick={() => setCmsNotification(null)}>
+              <div className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md px-4 py-3.5 rounded-2xl bg-emerald-700 text-white border border-emerald-500 shadow-2xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+                  <span>{cmsNotification}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCmsNotification(null)}
+                  className="p-1 rounded-lg hover:bg-emerald-600 text-emerald-100 shrink-0"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -10674,7 +10684,7 @@ export default function App() {
                     <p className="text-xs text-slate-500 mt-0.5">{adminPathway.subtitle}</p>
                   </div>
 
-                  {pathways.length > 1 && (
+                  {isSuperAdmin && pathways.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleDeletePathway(adminPathway.id)}
@@ -11149,7 +11159,7 @@ export default function App() {
                     <h2 className="text-sm font-bold text-slate-900">
                       Module Overview, Setting Filters, Faculty Attribution &amp; Learning Objectives
                     </h2>
-                    {learningModules.length > 1 && (
+                    {isSuperAdmin && learningModules.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleDeleteModule(adminModule.id)}
@@ -12973,7 +12983,7 @@ export default function App() {
             )}
 
             {/* ADMIN TAB: ABOUT US PAGE EDITOR (TEACHMESERIES STYLE) */}
-            {adminTab === 'about' && (
+            {isSuperAdmin && adminTab === 'about' && (
               <form onSubmit={handleSaveAboutUs} className="space-y-6">
                 <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -13459,7 +13469,7 @@ export default function App() {
             )}
 
             {/* ADMIN TAB 7: BOTTOM SITE NOTICES, FOOTER & LEGAL GOVERNANCE EDITOR */}
-            {adminTab === 'notices' && (
+            {isSuperAdmin && adminTab === 'notices' && (
               <form
                 onSubmit={handleSaveSiteNotices}
                 className="space-y-6"
@@ -13750,6 +13760,7 @@ export default function App() {
                   </div>
                 </form>
 
+                {isSuperAdmin && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
                     <div className="border-b border-slate-100 pb-3">
@@ -13923,6 +13934,7 @@ export default function App() {
                     </button>
                   </form>
                 </div>
+                )}
               </div>
             )}
           </div>
