@@ -6326,6 +6326,130 @@ export default function App() {
     notifyCms('Restored default About Us content.');
   };
 
+  const handleExportFullSiteBackup = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const snapshot = {
+      exportedAt: new Date().toISOString(),
+      version: siteNotices.version,
+      pathways,
+      learningModules,
+      moduleCategories,
+      simulationEnabled,
+      tubeHardwareList,
+      procedureSims,
+      externalResources,
+      siteNotices,
+      aboutUs,
+      auditLogs
+    };
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+      type: 'application/json;charset=utf-8;'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PaedTraches-Backup-${today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    notifyCms(`Full site backup downloaded (PaedTraches-Backup-${today}.json).`);
+  };
+
+  const handlePrintPathwayPoster = (pathway) => {
+    if (!pathway) return;
+    const printWin = window.open('', '_blank', 'width=920,height=1040');
+    if (!printWin) return;
+
+    const accent =
+      pathway.theme === 'red'
+        ? '#e11d48'
+        : pathway.theme === 'blue'
+        ? '#0284c7'
+        : pathway.theme === 'amber'
+        ? '#d97706'
+        : pathway.theme === 'slate'
+        ? '#475569'
+        : '#059669';
+
+    const nodesHtml = (pathway.nodes || [])
+      .map((node, idx) => {
+        const yesTarget = (pathway.nodes || []).find((n) => n.id === node.yesId);
+        const noTarget = (pathway.nodes || []).find((n) => n.id === node.noId);
+        const nextTarget = (pathway.nodes || []).find((n) => n.id === node.nextId);
+        const checklistHtml =
+          Array.isArray(node.checklist) && node.checklist.length > 0
+            ? `<ul style="margin:6px 0 0 0;padding-left:18px;font-size:12px;color:#334155;line-height:1.45;">${node.checklist
+                .map((c) => `<li>${c}</li>`)
+                .join('')}</ul>`
+            : '';
+        const noteHtml = node.criticalNote
+          ? `<div style="margin-top:6px;padding:6px 10px;background:#fffbeb;border-left:3px solid #d97706;font-size:11.5px;color:#78350f;"><strong>Caution:</strong> ${node.criticalNote}</div>`
+          : '';
+        const branches = [
+          yesTarget &&
+            `<span style="display:inline-block;margin-right:8px;padding:2px 8px;border-radius:6px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;">Yes → ${cleanStepTitle(
+              yesTarget.title
+            )}</span>`,
+          noTarget &&
+            `<span style="display:inline-block;margin-right:8px;padding:2px 8px;border-radius:6px;background:#fff1f2;color:#9f1239;font-size:11px;font-weight:700;">No → ${cleanStepTitle(
+              noTarget.title
+            )}</span>`,
+          nextTarget &&
+            !yesTarget &&
+            `<span style="display:inline-block;margin-right:8px;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;">Next → ${cleanStepTitle(
+              nextTarget.title
+            )}</span>`
+        ]
+          .filter(Boolean)
+          .join('');
+        return `
+          <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-bottom:10px;page-break-inside:avoid;">
+            <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:${accent};">Step ${idx + 1}</div>
+            <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:2px;">${cleanStepTitle(node.title)}</div>
+            ${
+              node.subtitle
+                ? `<div style="font-size:12px;color:#475569;margin-top:2px;">${node.subtitle}</div>`
+                : ''
+            }
+            ${noteHtml}
+            ${checklistHtml}
+            ${branches ? `<div style="margin-top:8px;">${branches}</div>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+
+    printWin.document.write(`<!DOCTYPE html>
+<html>
+  <head>
+    <title>PaedTraches.co.uk – ${pathway.title}</title>
+    <style>
+      @page { size: portrait; margin: 12mm; }
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div style="border-bottom:3px solid ${accent};padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;">
+      <div>
+        <div style="font-size:11px;font-weight:800;color:${accent};text-transform:uppercase;letter-spacing:0.06em;">PaedTraches.co.uk • ${pathway.badge || 'Clinical Pathway'}</div>
+        <h1 style="margin:4px 0 2px 0;font-size:21px;">${pathway.title}</h1>
+        <div style="font-size:12px;color:#475569;">${pathway.subtitle || ''}</div>
+      </div>
+      <div style="font-size:11px;color:#64748b;text-align:right;">
+        ${siteNotices.version}<br/>Reviewed: ${siteNotices.lastReviewed}
+      </div>
+    </div>
+    ${nodesHtml}
+    <div style="font-size:10.5px;color:#64748b;margin-top:12px;border-top:1px solid #e2e8f0;padding-top:8px;">
+      PaedTraches.co.uk Clinical Reference Aid — Always follow local NHS Trust, JRCALC &amp; NTSP Bedhead Sign guidance.
+    </div>
+    <script>setTimeout(function(){ window.print(); }, 250);</script>
+  </body>
+</html>`);
+    printWin.document.close();
+  };
+
   const handleAddTeamMember = () => {
     if (!newTeamMemberForm.name.trim()) return;
     const member = {
@@ -7082,6 +7206,15 @@ export default function App() {
                 >
                   <Calculator className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Sizer</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintPathwayPoster(activePathway)}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition"
+                  title="Print or Save Pathway Quick-Reference Poster as PDF"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Print / PDF</span>
                 </button>
                 <div className="inline-flex bg-slate-200/70 p-1 rounded-xl">
                   <button
@@ -14060,14 +14193,25 @@ export default function App() {
                 {isSuperAdmin && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
-                    <div className="border-b border-slate-100 pb-3">
-                      <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                        <Users className="w-4 h-4 text-emerald-600" />
-                        <span>Authorised Clinical Admin Team ({adminUsers.length})</span>
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        All listed team members can sign in from any computer or phone and publish updates to the cloud.
-                      </p>
+                    <div className="border-b border-slate-100 pb-3 flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                          <Users className="w-4 h-4 text-emerald-600" />
+                          <span>Authorised Clinical Admin Team ({adminUsers.length})</span>
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          All listed team members can sign in from any computer or phone and publish updates to the cloud.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleExportFullSiteBackup}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0"
+                        title="Download a full JSON backup of all pathways, modules, About Us & settings"
+                      >
+                        <Download className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Download Backup (.json)</span>
+                      </button>
                     </div>
 
                     <div className="space-y-2.5">
