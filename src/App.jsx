@@ -5371,10 +5371,17 @@ export default function App() {
     if (file.size > maxBytes) {
       notifyCms(
         mediaKind === 'video'
-          ? 'Video exceeds 80 MB limit. Compress the clip or use a YouTube/Vimeo link.'
+          ? 'Video exceeds 80 MB limit. Please upload a compressed video or paste a YouTube / Vimeo URL instead.'
           : 'Image exceeds 15 MB limit.'
       );
       return;
+    }
+
+    if (mediaKind === 'video' && file.size > 20 * 1024 * 1024) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      notifyCms(
+        `Large video (${sizeMb} MB) — uploading now, but for faster loading on mobile/NHS Wi-Fi consider uploading a compressed video or using a YouTube / Vimeo URL instead.`
+      );
     }
 
     setUploadingMediaType(mediaKind);
@@ -10675,6 +10682,67 @@ export default function App() {
                 </button>
               ))}
             </div>
+
+            {isSuperAdmin &&
+              (() => {
+                const dueRaw = siteNotices?.nextReviewDue || '';
+                const dueTs = dueRaw ? new Date(dueRaw).getTime() : NaN;
+                const daysLeft = !Number.isNaN(dueTs)
+                  ? Math.ceil((dueTs - Date.now()) / (1000 * 60 * 60 * 24))
+                  : null;
+                const isOverdue = daysLeft !== null && daysLeft < 0;
+                const isDueSoon = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
+                return (
+                  <div
+                    className={`rounded-2xl px-4 py-3 border flex flex-wrap items-center justify-between gap-3 text-xs ${
+                      isOverdue
+                        ? 'bg-rose-50 border-rose-200 text-rose-900'
+                        : isDueSoon
+                        ? 'bg-amber-50 border-amber-200 text-amber-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Clock
+                        className={`w-4 h-4 shrink-0 ${
+                          isOverdue
+                            ? 'text-rose-600'
+                            : isDueSoon
+                            ? 'text-amber-600'
+                            : 'text-emerald-600'
+                        }`}
+                      />
+                      <span>
+                        <strong>Super Admin Governance Reminder:</strong>{' '}
+                        {isOverdue
+                          ? `Annual clinical review is overdue by ${Math.abs(daysLeft)} day${
+                              Math.abs(daysLeft) === 1 ? '' : 's'
+                            } (was due ${dueRaw}).`
+                          : isDueSoon
+                          ? `Annual clinical review is due in ${daysLeft} day${
+                              daysLeft === 1 ? '' : 's'
+                            } (${dueRaw}).`
+                          : `Next annual clinical review due: ${dueRaw || 'Not set'} (Last reviewed: ${
+                              siteNotices?.lastReviewed || 'Not set'
+                            }).`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAdminTab('notices')}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition shrink-0 ${
+                        isOverdue
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                          : isDueSoon
+                          ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                          : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
+                      }`}
+                    >
+                      Review &amp; Update Dates
+                    </button>
+                  </div>
+                );
+              })()}
 
             {cmsNotification && (
               <div className="fixed bottom-5 right-5 left-5 sm:left-auto z-50 max-w-md px-4 py-3.5 rounded-2xl bg-emerald-700 text-white border border-emerald-500 shadow-2xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3">
